@@ -32,20 +32,21 @@ alignas(16) int8_t g_wbuf[XQ_WBUF_BYTES];
 
 namespace {
 
-int32_t g_sum_w[XQ_MAX_OUT_CHANNELS];
-
 #ifdef USE_XQRQ
 alignas(8) uint64_t g_rq_conv[XQ_MAX_OUT_CHANNELS];
 #endif
 
 // ======================================================================
-// 內積輔助邏輯 (保持原有陣列索引存取)
+// 內積輔助邏輯
 // ======================================================================
+// 不做 zero-point 外提：每個輸出元素都完整算出 Σ w·(a + in_off)，
+// 不預先算任何跨像素共用的值。
 
-inline int32_t DoScalarDotProduct(const int8_t* a, const int8_t* w, int K) {
+inline int32_t DoScalarDotProduct(const int8_t* a, const int8_t* w, int K,
+                                  int32_t in_off) {
   int32_t sum = 0;
   for (int k = 0; k < K; ++k) {
-    sum += static_cast<int32_t>(a[k]) * static_cast<int32_t>(w[k]);
+    sum += static_cast<int32_t>(w[k]) * (static_cast<int32_t>(a[k]) + in_off);
   }
   return sum;
 }
@@ -55,26 +56,45 @@ inline int32_t DoScalarDotProduct(const int8_t* a, const int8_t* w, int K) {
 long g_xq_sim_calls = 0;
 #endif
 
-inline void DoXqMac8Insn(int64_t& acc, uint64_t a8, uint64_t w8) {
+// xqmac8 不累加：rd = Σ sext8(rs1[i]) * sext8(rs2[i])，只讀 rs1、rs2。
+// 累加由呼叫端的一般加法完成。純函式，所以不用 volatile。
+inline int64_t DoXqMac8Insn(uint64_t a8, uint64_t w8) {
 #ifdef XQ_SIM_INSN
   ++g_xq_sim_calls;
+  int64_t sum = 0;
   for (int i = 0; i < 8; ++i) {
     const int32_t x = static_cast<int8_t>(static_cast<uint8_t>(a8 >> (8 * i)));
     const int32_t y = static_cast<int8_t>(static_cast<uint8_t>(w8 >> (8 * i)));
-    acc += static_cast<int64_t>(x) * y;
+    sum += static_cast<int64_t>(x) * y;
   }
+  return sum;
 #else
-  __asm__ volatile(".insn r 0x0b, 1, 0, %0, %1, %2"
-                   : "+r"(acc)
-                   : "r"(a8), "r"(w8));
+  int64_t sum;
+  __asm__(".insn r 0x0b, 1, 0, %0, %1, %2"
+          : "=r"(sum)
+          : "r"(a8), "r"(w8));
+  return sum;
 #endif
 }
 
-inline int32_t DoXqMac8DotProduct(const int8_t* a, const int8_t* w, int K) {
-  int64_t acc = 0;
+// 每個 lane 都是 1：xqmac8(w8, kOnes) = 這 8 個權重的和。
+constexpr uint64_t kOnes = 0x0101010101010101ull;
+
+// 回傳 Σ w·(a + in_off)。
+//
+// (a + in_off) 的範圍是 [-256, 255]，放不進 int8，所以不能直接餵給 xqmac8。
+// 改用 Σ w·(a + in_off) = Σ w·a + in_off·Σ w，兩項都在這次呼叫裡現算：
+//   Σ w·a  每 8 個 MAC 一條 xqmac8(a8, w8)
+//   Σ w    每 8 個 MAC 一條 xqmac8(w8, kOnes)
+// Σ w 不預先算、不跨像素共用（不做 zero-point 外提），代價是 1x1 的
+// xqmac8 次數變兩倍。
+inline int32_t DoXqMac8DotProduct(const int8_t* a, const int8_t* w, int K,
+                                  int32_t in_off) {
+  int64_t acc = 0;    // Σ w·a
+  int64_t sum_w = 0;  // Σ w
   int k = 0;
-  
-  const bool pointers_aligned = (((reinterpret_cast<uintptr_t>(a) | 
+
+  const bool pointers_aligned = (((reinterpret_cast<uintptr_t>(a) |
                                     reinterpret_cast<uintptr_t>(w)) & 7u) == 0);
   if (pointers_aligned) {
     const auto* pa = static_cast<const uint64_t*>(static_cast<const void*>(a));
@@ -82,7 +102,9 @@ inline int32_t DoXqMac8DotProduct(const int8_t* a, const int8_t* w, int K) {
     const int n = K >> 3;
 
     for (int i = 0; i < n; ++i) {
-      DoXqMac8Insn(acc, pa[i], pw[i]);
+      const uint64_t w8 = pw[i];
+      acc += DoXqMac8Insn(pa[i], w8);
+      sum_w += DoXqMac8Insn(w8, kOnes);
     }
     k = n << 3;
 #if defined(XQ_REPORT) && !defined(CONV_XQ_KERNEL_ONLY)
@@ -96,8 +118,9 @@ inline int32_t DoXqMac8DotProduct(const int8_t* a, const int8_t* w, int K) {
 
   for (; k < K; ++k) {
     acc += static_cast<int32_t>(a[k]) * static_cast<int32_t>(w[k]);
+    sum_w += w[k];
   }
-  return static_cast<int32_t>(acc);
+  return static_cast<int32_t>(acc + static_cast<int64_t>(in_off) * sum_w);
 }
 #endif  // USE_XQMAC8
 
@@ -135,30 +158,12 @@ void Conv1x1Int8(const tflite::ConvParams& params,
   const bool need_copy = false;
 #endif
 
-  // 預先計算 Σw 與複製權重
+  // 權重未 8 對齊時複製到對齊緩衝區（只為了讓 xqmac8 能用 64 位元 load）
   if (need_copy) {
 #ifdef USE_XQMAC8
-    for (int oc = 0; oc < OC; ++oc) {
-      const int8_t* src = flt + static_cast<long>(oc) * K;
-      int8_t* dst = g_wbuf + static_cast<long>(oc) * K;
-      int32_t s = 0;
-      for (int k = 0; k < K; ++k) {
-        const int8_t v = src[k];
-        dst[k] = v;
-        s += v;
-      }
-      g_sum_w[oc] = s;
-    }
+    const long n = static_cast<long>(OC) * K;
+    for (long i = 0; i < n; ++i) g_wbuf[i] = flt[i];
 #endif
-  } else {
-    for (int oc = 0; oc < OC; ++oc) {
-      const int8_t* w = flt + static_cast<long>(oc) * K;
-      int32_t s = 0;
-      for (int k = 0; k < K; ++k) {
-        s += w[k];
-      }
-      g_sum_w[oc] = s;
-    }
   }
 
 #ifdef USE_XQRQ
@@ -177,12 +182,11 @@ void Conv1x1Int8(const tflite::ConvParams& params,
         const int8_t* w = wsrc + static_cast<long>(oc) * K;
 
 #ifdef USE_XQMAC8
-        int32_t acc = DoXqMac8DotProduct(a, w, K);
+        int32_t acc = DoXqMac8DotProduct(a, w, K, in_off);
 #else
-        int32_t acc = DoScalarDotProduct(a, w, K);
+        int32_t acc = DoScalarDotProduct(a, w, K, in_off);
 #endif
 
-        acc += in_off * g_sum_w[oc];
         if (bias) {
           acc += bias[oc];
         }

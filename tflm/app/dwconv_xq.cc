@@ -76,11 +76,11 @@
 //     for c0 in steps of BLK:
 //         int32_t acc[BLK];              // 迴圈界限是編譯期常數 -> 進暫存器
 //         for t in 0..TAPS:
-//             for j in 0..BLK: acc[j] += a[c0+j] * w[c0+j];
+//             for j in 0..BLK: acc[j] += w[c0+j] * (a[c0+j] + z);
 //         requantize BLK 個並寫出
 //
 // 這樣累加器完全不碰記憶體，全域位址也只在每個 block 取一次。
-// 每個 MAC 剩下 lb + lb + mulw + addw，加上攤提後的 requantize。
+// 每個 MAC 剩下 lb + lb + addw(加 z) + mulw + addw，加上攤提後的 requantize。
 //
 // BLK = 8 的理由：RV64 有 32 個暫存器，8 個累加器加上兩個指標、
 // 迴圈變數還很寬裕；同時 8 也對齊未來 packed 指令的寬度。
@@ -96,13 +96,12 @@
 // ----------------------------------------------------------------------
 // depthwise 有 padding，這是跟 1x1 最大的差別 —— 邊界檢查不能直接刪掉。
 //
-// 而且 zero-point 外提在邊界會失效：參考實作只對「界內」的 tap 累加
+// zero-point 不外提：快慢兩條路徑都跟參考實作一樣，每個 MAC 算
 //     acc += w * (a + z)
-// 所以 zero-point 的貢獻是 z * Σw(界內 tap)，會隨 padding 樣式變化，
-// 不是一個固定的 per-channel 常數。
+// 不預先算任何跨像素共用的值。
 //
 // 所以這裡拆成兩條路：
-//   * 內部位置（9 個 tap 全在界內）走快路徑：無檢查、用預先算好的 Σw。
+//   * 內部位置（9 個 tap 全在界內）走快路徑：不做邊界檢查。
 //   * 邊界位置走慢路徑：**照抄參考實作**，一行一行對應。
 //
 // 刻意讓慢路徑是參考實作的逐行轉寫，而不是「有檢查的快路徑」：
@@ -161,8 +160,6 @@ struct UnrollFrom<N, N> {
 
 #define DW_XQ_UNROLL(f) UnrollFrom<0, DW_XQ_BLK>::Run(f)
 
-int32_t g_dw_sum_w[XQ_MAX_OUT_CHANNELS];
-
 #ifdef USE_XQRQ
 // X2：每層打包一次的再量化描述子。名字跟 conv_xq.cc 的 g_rq_conv 分開 ——
 // 兩個 kernel 在單元測試裡會被 include 進同一個 TU。
@@ -194,20 +191,11 @@ void DwConvInt8(const tflite::DepthwiseParams& params,
 
   const int TAPS = FH * FW;
 
-  // Σw：每個 channel 對整個視窗加總，只算一次。
-  //
   // 溢位界限（Eligible() 保證 TAPS <= 256）：
-  //   |Σ w*a|   <= 256 * 127 * 128 = 4,161,536
-  //   |z * Σw|  <= 128 * 256 * 127 = 4,161,536
-  // 兩者相加遠小於 2^31，所以外提不會改變結果。
-  for (int c = 0; c < C; ++c) g_dw_sum_w[c] = 0;
-  for (int t = 0; t < TAPS; ++t) {
-    const int8_t* w = flt + static_cast<long>(t) * C;
-    for (int c = 0; c < C; ++c) g_dw_sum_w[c] += w[c];
-  }
+  //   |Σ w*(a+z)| <= 256 * 127 * 256 = 8,323,072，遠小於 2^31。
 
 #ifdef USE_XQRQ
-  // X2：再量化描述子跟 Σw 同一個 per-layer 時機打包，見 app/xqrq.h。
+  // X2：再量化描述子每層打包一次，見 app/xqrq.h。
   for (int c = 0; c < C; ++c) {
     g_rq_dw[c] = xqrq_pack(out_multiplier[c], out_shift[c], out_off, amin, amax);
   }
@@ -227,7 +215,6 @@ void DwConvInt8(const tflite::DepthwiseParams& params,
         // 因為 in_base 已經把 (iy0, ix0) 吃進去了。
         const int8_t* const in_base =
             in + (static_cast<long>(iy0) * IW + ix0) * C;
-        const int32_t* const sw = g_dw_sum_w;  // 取一次全域位址，不要每輪重算
 
         int c0 = 0;
         for (; c0 + DW_XQ_BLK <= C; c0 += DW_XQ_BLK) {
@@ -241,7 +228,8 @@ void DwConvInt8(const tflite::DepthwiseParams& params,
             const int8_t* w = flt + c0;
             auto f = [&](auto J) {
               constexpr int j = decltype(J)::value;
-              acc[j] = static_cast<int32_t>(a[j]) * static_cast<int32_t>(w[j]);
+              acc[j] = static_cast<int32_t>(w[j]) *
+                       (static_cast<int32_t>(a[j]) + in_off);
             };
             DW_XQ_UNROLL(f);
           }
@@ -255,7 +243,8 @@ void DwConvInt8(const tflite::DepthwiseParams& params,
             const int8_t* w = flt + static_cast<long>(t) * C + c0;
             auto f = [&](auto J) {
               constexpr int j = decltype(J)::value;
-              acc[j] += static_cast<int32_t>(a[j]) * static_cast<int32_t>(w[j]);
+              acc[j] += static_cast<int32_t>(w[j]) *
+                        (static_cast<int32_t>(a[j]) + in_off);
             };
             DW_XQ_UNROLL(f);
           }
@@ -266,7 +255,7 @@ void DwConvInt8(const tflite::DepthwiseParams& params,
             auto f = [&](auto J) {
               constexpr int j = decltype(J)::value;
               const int c = c0 + j;
-              int32_t v = acc[j] + in_off * sw[c];
+              int32_t v = acc[j];
               if (bias) v += bias[c];
 #ifdef USE_XQRQ
               o[c] = static_cast<int8_t>(xqrq_apply(v, g_rq_dw[c]));
@@ -286,16 +275,16 @@ void DwConvInt8(const tflite::DepthwiseParams& params,
         // channel 數（32/96/144/240/480/672/1152）都是 8 的倍數，
         // 所以這段實際上不會執行 —— 但不能因此省略。
         for (; c0 < C; ++c0) {
-          int32_t v = static_cast<int32_t>(in_base[c0]) *
-                      static_cast<int32_t>(flt[c0]);
+          int32_t v = static_cast<int32_t>(flt[c0]) *
+                      (static_cast<int32_t>(in_base[c0]) + in_off);
           int fy = 0, fx = 0;
           for (int t = 1; t < TAPS; ++t) {
             if (++fx == FW) { fx = 0; ++fy; }
-            v += static_cast<int32_t>(
-                     in_base[(static_cast<long>(fy) * IW + fx) * C + c0]) *
-                 static_cast<int32_t>(flt[static_cast<long>(t) * C + c0]);
+            v += static_cast<int32_t>(flt[static_cast<long>(t) * C + c0]) *
+                 (static_cast<int32_t>(
+                      in_base[(static_cast<long>(fy) * IW + fx) * C + c0]) +
+                  in_off);
           }
-          v += in_off * sw[c0];
           if (bias) v += bias[c0];
 #ifdef USE_XQRQ
           o[c0] = static_cast<int8_t>(xqrq_apply(v, g_rq_dw[c0]));

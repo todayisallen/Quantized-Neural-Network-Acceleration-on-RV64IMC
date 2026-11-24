@@ -20,7 +20,8 @@
  * 失敗的意義：
  *   illegal instruction          -> riscv.mk.in 的指令清單漏了 xqmac8，
  *                                   或 MATCH/MASK 打錯
- *   ACCUM 失敗                   -> 實作是覆寫 rd 而不是累加（最常見）
+ *   NOACC 失敗                   -> 實作還在讀 rd 做累加（舊語意），
+ *                                   或 inline asm 的約束寫錯
  *   LANE 失敗                    -> lane 抽取的順序或符號擴展錯
  *   SIGN 失敗                    -> 遮罩與轉型的順序錯（要先遮再轉 int8）
  *   RANDOM 失敗但 directed 全過   -> 某個值域邊界沒處理，看印出的第一個反例
@@ -63,12 +64,20 @@ static void put_hex64(uint64_t u) {
 
 /* ------------------------------------------------------------- 被測指令 */
 
-/* 刻意用與 app/conv_xq.cc 完全相同的 inline asm 寫法，
-   這樣也順便驗證那邊的運算元約束（"+r" 代表讀寫，不是只寫）。 */
-static inline int64_t xqmac8(int64_t acc, uint64_t a, uint64_t b) {
+/* xqmac8 不累加：rd = Σ sext8(rs1[i]) * sext8(rs2[i])，只讀 rs1、rs2。
+   刻意用與 app/conv_xq.cc 完全相同的 inline asm 寫法（"=r" 代表只寫）。 */
+static inline int64_t xqmac8(uint64_t a, uint64_t b) {
+    int64_t r;
     __asm__ volatile(".insn r 0x0b, 1, 0, %0, %1, %2"
-                     : "+r"(acc) : "r"(a), "r"(b));
-    return acc;
+                     : "=r"(r) : "r"(a), "r"(b));
+    return r;
+}
+
+/* 讓 rd 在執行前先放一個任意值（"+r"），用來驗證那個值被忽略。 */
+static inline int64_t xqmac8_dirty_rd(int64_t rd_before, uint64_t a, uint64_t b) {
+    __asm__ volatile(".insn r 0x0b, 1, 0, %0, %1, %2"
+                     : "+r"(rd_before) : "r"(a), "r"(b));
+    return rd_before;
 }
 
 /* 純量參考實作。xqmac8 必須與這個逐位元相同。 */
@@ -123,40 +132,40 @@ static void directed(void) {
     puts_("-- directed --\n");
 
     /* 1. 零 */
-    check("ZERO", xqmac8(0, 0, 0), 0, 0, 0);
+    check("ZERO", xqmac8(0, 0), 0, 0, 0);
 
     /* 2. 單一 lane */
     {
         int8_t a[8] = {1,0,0,0,0,0,0,0};
         int8_t b[8] = {1,0,0,0,0,0,0,0};
-        check("UNIT", xqmac8(0, pack(a), pack(b)), 1, pack(a), pack(b));
+        check("UNIT", xqmac8(pack(a), pack(b)), 1, pack(a), pack(b));
     }
 
     /* 3. 全 1 */
-    check("ONES", xqmac8(0, splat(1), splat(1)), 8, splat(1), splat(1));
+    check("ONES", xqmac8(splat(1), splat(1)), 8, splat(1), splat(1));
 
     /* 4. 正負相消 —— 若符號擴展錯，這個會變成很大的正數 */
     {
         int8_t a[8] = {1,-1,1,-1,1,-1,1,-1};
         uint64_t pa = pack(a), pb = splat(1);
-        check("CANCEL", xqmac8(0, pa, pb), 0, pa, pb);
+        check("CANCEL", xqmac8(pa, pb), 0, pa, pb);
     }
 
     /* 5. 負 x 負 = 正 */
-    check("NEGNEG", xqmac8(0, splat(-1), splat(-1)), 8,
+    check("NEGNEG", xqmac8(splat(-1), splat(-1)), 8,
           splat(-1), splat(-1));
 
     /* 6. 最大正積 127*127*8 */
-    check("MAXPOS", xqmac8(0, splat(127), splat(127)), 129032,
+    check("MAXPOS", xqmac8(splat(127), splat(127)), 129032,
           splat(127), splat(127));
 
     /* 7. 最小積 -128*127*8 */
-    check("MINNEG", xqmac8(0, splat(-128), splat(127)), -130048,
+    check("MINNEG", xqmac8(splat(-128), splat(127)), -130048,
           splat(-128), splat(127));
 
     /* 8. -128 * -128 —— 模型不會產生（權重對稱量化不會是 -128），
           但硬體必須對整個 int8 值域正確。 */
-    check("M128SQ", xqmac8(0, splat(-128), splat(-128)), 131072,
+    check("M128SQ", xqmac8(splat(-128), splat(-128)), 131072,
           splat(-128), splat(-128));
 
     /* 9. lane 對應關係 —— 這組才抓得到「lane 順序顛倒」。
@@ -168,10 +177,10 @@ static void directed(void) {
             int8_t b[8] = {0,0,0,0,0,0,0,0};
             b[i] = 1;
             uint64_t pb = pack(b);
-            check("LANE", xqmac8(0, pa, pb), (int64_t)(i + 1), pa, pb);
+            check("LANE", xqmac8(pa, pb), (int64_t)(i + 1), pa, pb);
         }
         /* 全部 lane 一起：1+2+...+8 = 36 */
-        check("LANESUM", xqmac8(0, pa, splat(1)), 36, pa, splat(1));
+        check("LANESUM", xqmac8(pa, splat(1)), 36, pa, splat(1));
     }
 
     /* 10. 符號擴展：0x80 這個 byte 必須被當成 -128，不是 +128 */
@@ -179,35 +188,31 @@ static void directed(void) {
         int8_t a[8] = {-128,0,0,0,0,0,0,0};
         int8_t b[8] = {1,0,0,0,0,0,0,0};
         uint64_t pa = pack(a), pb = pack(b);
-        check("SIGN", xqmac8(0, pa, pb), -128, pa, pb);
+        check("SIGN", xqmac8(pa, pb), -128, pa, pb);
     }
 
-    /* 11. 累加而非覆寫 —— 整個設計的前提。
-           實作若寫成 rd = ... 而不是 rd += ...，只有這一項會抓到。 */
-    {
-        int64_t acc = 5;
-        acc = xqmac8(acc, splat(1), splat(1));      /* 5 + 8  = 13 */
-        acc = xqmac8(acc, splat(1), splat(1));      /* 13 + 8 = 21 */
-        acc = xqmac8(acc, splat(2), splat(3));      /* 21 + 48 = 69 */
-        check("ACCUM", acc, 69, splat(2), splat(3));
-    }
-
-    /* 12. 負的初值 */
-    check("ACCNEG", xqmac8(-100, splat(1), splat(1)), -92,
+    /* 11. 不累加 —— rd 原本的值必須被忽略。
+           實作若還寫成 rd += ...（舊語意），只有這幾項會抓到。 */
+    check("NOACC", xqmac8_dirty_rd(5, splat(1), splat(1)), 8,
           splat(1), splat(1));
+    check("NOACCNEG", xqmac8_dirty_rd(-100, splat(2), splat(3)), 48,
+          splat(2), splat(3));
+    check("NOACCBIG", xqmac8_dirty_rd((int64_t)2147483647, splat(1), splat(1)),
+          8, splat(1), splat(1));
 
-    /* 12b. 累加器必須是 64 位元寬。
-            初值取 INT32_MAX，加 8 之後若累加器只有 32 位元會變成負數。
-            （這個 bug 原本只有 randomized 抓得到 —— 確定性的邊界
-             不該靠隨機去碰。） */
-    check("ACC32", xqmac8((int64_t)2147483647, splat(1), splat(1)),
-          (int64_t)2147483655, splat(1), splat(1));
+    /* 12. 全 1 權重向量 = 求和。conv_xq.cc 用 xqmac8(w8, 0x0101..01)
+           現算 Σw，這裡直接驗那個用法。 */
+    {
+        int8_t a[8] = {-128, 127, -1, 0, 1, 5, -7, 100};
+        uint64_t pa = pack(a);
+        check("SUMONES", xqmac8(pa, splat(1)), 97, pa, splat(1));
+    }
 
     /* 12c. 8 個 lane 的加總不能用 int16 做。
             單一乘積的範圍是 [-16256, +16384]，int16 裝得下（所以每個
             lane 的乘法器只要 16 位元）；但 8 個加總是 [-130048, +131072]，
             int16 會溢位。這一項把兩者分開。 */
-    check("SUM16", xqmac8(0, splat(127), splat(126)), 128016,
+    check("SUM16", xqmac8(splat(127), splat(126)), 128016,
           splat(127), splat(126));
 
     /* 13. rd = x0：寫入必須被丟棄，而且不能影響後續 */
@@ -219,12 +224,12 @@ static void directed(void) {
         check("RDZERO", z, 0, a, b);
     }
 
-    /* 14. 大量累加不溢位：K=1152 的最壞情形是 144 次
+    /* 14. kernel 的用法：xqmac8 + 一般加法累加，K=1152 的最壞情形是 144 次
            （這裡做 144 次 -128*-128，= 144 * 131072） */
     {
         int64_t acc = 0;
         for (int i = 0; i < 144; ++i)
-            acc = xqmac8(acc, splat(-128), splat(-128));
+            acc += xqmac8(splat(-128), splat(-128));
         check("NOOVF", acc, (int64_t)144 * 131072,
               splat(-128), splat(-128));
     }
@@ -265,10 +270,9 @@ static void randomized(int n) {
     int bad = 0;
     for (int i = 0; i < n; ++i) {
         uint64_t a = rnd_word(), b = rnd_word();
-        int64_t acc0 = (int64_t)rnd();          /* 任意初值，驗累加 */
-        acc0 >>= 20;                            /* 縮小避免無意義的大數 */
-        int64_t got = xqmac8(acc0, a, b);
-        int64_t want = acc0 + ref(a, b);
+        int64_t acc0 = (int64_t)rnd();          /* rd 的任意舊值，必須被忽略 */
+        int64_t got = xqmac8_dirty_rd(acc0, a, b);
+        int64_t want = ref(a, b);
         if (got != want) {
             if (bad < 3) {                      /* 只印前 3 個反例 */
                 puts_("  FAIL RANDOM #");

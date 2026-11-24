@@ -1,11 +1,11 @@
-/tmp/restoretest/tflm/bare/build/X2/nn_bare  :
+/users/student/mr114/ccchuang26/ca-project/repo/tflm/bare/build/X2/nn_bare  :
 section                size         addr
-.text                116856   2147483648
-.rodata             5608356   2147600512
-.init_array               8   2153208872
-.data                     8   2153208880
+.text                116466   2147483648
+.rodata             5608364   2147600128
+.init_array               8   2153208496
+.data                     8   2153208512
 .tohost                  16   2153209856
-.bss                2203680   2153209872
+.bss                2191392   2153209872
 .riscv.attributes        63            0
 .debug_info           16896            0
 .debug_abbrev          8889            0
@@ -16,6 +16,6 @@ section                size         addr
 .debug_str             1551            0
 .debug_line_str        1215            0
 .debug_frame           1448            0
-Total               8008855
+Total               7996185
 
 

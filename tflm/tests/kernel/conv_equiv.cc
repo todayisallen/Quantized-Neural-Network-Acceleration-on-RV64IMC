@@ -10,7 +10,7 @@
 // 這份特別針對 X1 新增的三段邏輯：
 //   (a) dot_xqmac8 的對齊判斷與退路
 //   (b) K 不是 8 的倍數時的尾巴迴圈
-//   (c) 權重未對齊時複製到 g_wbuf，且複製與 Σw 融在同一趟
+//   (c) 權重未對齊時複製到 g_wbuf
 //
 // (c) 是實測逼出來的：輸入張量永遠 8 對齊，但權重住在 flatbuffer 裡，
 // 起始位址必然落在 0 或 4 (mod 8)，實測 55% 的 MAC 因此走不了 packed。
@@ -122,7 +122,7 @@ int Run(const Case& k, unsigned seed, bool verbose) {
   // 只是沒加速；只有數次數抓得到。
   //
   // 規格（獨立於實作重算一次）：每個 (位置, oc) 的內積，兩個指標都
-  // 8 對齊時發出 K/8 次，否則 0 次。
+  // 8 對齊時發出 2*(K/8) 次（Σw·a 一條、現算 Σw 一條），否則 0 次。
   //
   // 注意 K 不是 8 的倍數時，a = in + 位移*K 的對齊**隨空間位置變動**，
   // 不能用「基底對齊與否」一概而論 —— 這一點第一版的預期值就寫錯了。
@@ -138,7 +138,7 @@ int Run(const Case& k, unsigned seed, bool verbose) {
         const int8_t* w = wbase + (long)oc * k.K;
         if (((reinterpret_cast<uintptr_t>(a) |
               reinterpret_cast<uintptr_t>(w)) & 7u) == 0)
-          want_calls += k.K >> 3;
+          want_calls += 2 * (k.K >> 3);
       }
     }
   }

@@ -99,7 +99,7 @@ extern long g_xqrq_calls;
 // 指令本體
 // ======================================================================
 // 刻意**不加** volatile：這是輸入的純函式，讓 GCC 能做 CSE 與提升。
-// xqmac8 用 volatile 是因為它讀寫同一個累加器、有順序相依。
+// （xqmac8 現在也是不累加的純函式，同樣不加 volatile。）
 static inline int32_t xqrq_apply(int32_t acc, uint64_t desc) {
 #if defined(XQ_REPORT) && !defined(CONV_XQ_KERNEL_ONLY) && \
     !defined(DWCONV_XQ_KERNEL_ONLY)

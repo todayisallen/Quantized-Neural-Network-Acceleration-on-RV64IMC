@@ -52,7 +52,7 @@
 
 // 只取純數值的 kernel，不碰 TFLM 的 runtime。
 // 兩個檔案在同一個 TU 裡 —— 它們的全域變數刻意用不同名字
-// （g_sum_w / g_dw_sum_w、g_rq_conv / g_rq_dw），不會撞。
+// （g_rq_conv / g_rq_dw），不會撞。
 #define CONV_XQ_KERNEL_ONLY 1
 #define DWCONV_XQ_KERNEL_ONLY 1
 #include "conv_xq.cc"

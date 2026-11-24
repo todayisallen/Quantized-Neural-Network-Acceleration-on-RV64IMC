@@ -1,5 +1,5 @@
 # configuration: X1
-# 日期: 2026-11-02 18:36:38
+# 日期: 2026-11-24 17:03:29
 # arena: 1713 KiB
 # spike: --isa=rv64imc_zicsr -m64
 # 離開碼: 0
@@ -19,18 +19,18 @@ top-5 同序 5/5，同集合 5/5
 top-1 相同
 
 === 分段計數，單位 instret ===
-  AllocateTensors(含Prepare)       15058298
-  Invoke                         1590153616
-    其中 kernel 合計             1590149143  (99.9%)
+  AllocateTensors(含Prepare)       15057926
+  Invoke                         1709655954
+    其中 kernel 合計             1709651481  (99.9%)
     框架 overhead                      4473  (0.0%)
-  合計                           1605211914
+  合計                           1724713880
 
 === 依 operator 彙總，單位 instret ===
   operator               次數         count   占Invoke
-  CONV_2D                  33    1102524663    69.3%
-  DEPTHWISE_CONV_2D        16     448470687    28.2%
-  ADD                       9      25117928     1.5%
-  FULLY_CONNECTED           1      11581083     0.7%
+  CONV_2D                  33    1205400079    70.5%
+  DEPTHWISE_CONV_2D        16     465097609    27.2%
+  ADD                       9      25117928     1.4%
+  FULLY_CONNECTED           1      11581083     0.6%
   AVERAGE_POOL_2D           1       1160393     0.0%
   QUANTIZE                  2        909599     0.0%
   SOFTMAX                   1        383749     0.0%
@@ -39,81 +39,81 @@ top-1 相同
 === 每層（執行順序），單位 instret ===
    idx  operator                       count   占Invoke
      0  QUANTIZE                     903387     0.0%
-     1  CONV_2D                   521054588    32.7%
-     2  DEPTHWISE_CONV_2D          46691666     2.9%
-     3  CONV_2D                    20593578     1.2%
-     4  CONV_2D                   107652953     6.7%
-     5  DEPTHWISE_CONV_2D          34625300     2.1%
-     6  CONV_2D                    11288861     0.7%
-     7  CONV_2D                    43034502     2.7%
-     8  DEPTHWISE_CONV_2D          53614291     3.3%
-     9  CONV_2D                    14010534     0.8%
+     1  CONV_2D                   521054588    30.4%
+     2  DEPTHWISE_CONV_2D          48774010     2.8%
+     3  CONV_2D                    22122451     1.2%
+     4  CONV_2D                   109984405     6.4%
+     5  DEPTHWISE_CONV_2D          36180773     2.1%
+     6  CONV_2D                    13669438     0.7%
+     7  CONV_2D                    45269186     2.6%
+     8  DEPTHWISE_CONV_2D          55863515     3.2%
+     9  CONV_2D                    17741255     1.0%
     10  ADD                         8996985     0.5%
-    11  CONV_2D                    43040112     2.7%
-    12  DEPTHWISE_CONV_2D          26549127     1.6%
-    13  CONV_2D                     5834730     0.3%
-    14  CONV_2D                    20222788     1.2%
-    15  DEPTHWISE_CONV_2D          50561959     3.1%
-    16  CONV_2D                     8107697     0.5%
+    11  CONV_2D                    45274796     2.6%
+    12  DEPTHWISE_CONV_2D          28799687     1.6%
+    13  CONV_2D                     7374867     0.4%
+    14  CONV_2D                    22276248     1.3%
+    15  DEPTHWISE_CONV_2D          53752219     3.1%
+    16  CONV_2D                    10761434     0.6%
     17  ADD                         3743225     0.2%
-    18  CONV_2D                    20220802     1.2%
-    19  DEPTHWISE_CONV_2D           5939355     0.3%
-    20  CONV_2D                     4106653     0.2%
-    21  CONV_2D                    13130949     0.8%
-    22  DEPTHWISE_CONV_2D          13180210     0.8%
-    23  CONV_2D                     7006018     0.4%
+    18  CONV_2D                    22274262     1.3%
+    19  DEPTHWISE_CONV_2D           6141978     0.3%
+    20  CONV_2D                     5376674     0.3%
+    21  CONV_2D                    15533213     0.9%
+    22  DEPTHWISE_CONV_2D          13521038     0.7%
+    23  CONV_2D                     9610439     0.5%
     24  ADD                         1875299     0.1%
-    25  CONV_2D                    13130996     0.8%
-    26  DEPTHWISE_CONV_2D          13180299     0.8%
-    27  CONV_2D                     7006489     0.4%
+    25  CONV_2D                    15533260     0.9%
+    26  DEPTHWISE_CONV_2D          13521127     0.7%
+    27  CONV_2D                     9610910     0.5%
     28  ADD                         1876077     0.1%
-    29  CONV_2D                    13131464     0.8%
-    30  DEPTHWISE_CONV_2D          30661603     1.9%
-    31  CONV_2D                     9804635     0.6%
-    32  CONV_2D                    21670295     1.3%
-    33  DEPTHWISE_CONV_2D          42925124     2.6%
-    34  CONV_2D                    13052591     0.8%
+    29  CONV_2D                    15533728     0.9%
+    30  DEPTHWISE_CONV_2D          31699331     1.8%
+    31  CONV_2D                    13451264     0.7%
+    32  CONV_2D                    26592943     1.5%
+    33  DEPTHWISE_CONV_2D          44377764     2.5%
+    34  CONV_2D                    18193748     1.0%
     35  ADD                         2624479     0.1%
-    36  CONV_2D                    21670327     1.3%
-    37  DEPTHWISE_CONV_2D          42924457     2.6%
-    38  CONV_2D                    13052002     0.8%
+    36  CONV_2D                    26592975     1.5%
+    37  DEPTHWISE_CONV_2D          44377097     2.5%
+    38  CONV_2D                    18193159     1.0%
     39  ADD                         2623935     0.1%
-    40  CONV_2D                    21670534     1.3%
-    41  DEPTHWISE_CONV_2D          10818948     0.6%
-    42  CONV_2D                     5981199     0.3%
-    43  CONV_2D                    13814783     0.8%
-    44  DEPTHWISE_CONV_2D          22508178     1.4%
-    45  CONV_2D                     9736630     0.6%
+    40  CONV_2D                    26593182     1.5%
+    41  DEPTHWISE_CONV_2D          11092970     0.6%
+    42  CONV_2D                     7796684     0.4%
+    43  CONV_2D                    17421439     1.0%
+    44  DEPTHWISE_CONV_2D          22547244     1.3%
+    45  CONV_2D                    12876915     0.7%
     46  ADD                         1125870     0.0%
-    47  CONV_2D                    13814773     0.8%
-    48  DEPTHWISE_CONV_2D          22508332     1.4%
-    49  CONV_2D                     9736928     0.6%
+    47  CONV_2D                    17421429     1.0%
+    48  DEPTHWISE_CONV_2D          22547398     1.3%
+    49  CONV_2D                    12877213     0.7%
     50  ADD                         1126088     0.0%
-    51  CONV_2D                    13814790     0.8%
-    52  DEPTHWISE_CONV_2D          22508268     1.4%
-    53  CONV_2D                     9736824     0.6%
+    51  CONV_2D                    17421446     1.0%
+    52  DEPTHWISE_CONV_2D          22547334     1.3%
+    53  CONV_2D                    12877109     0.7%
     54  ADD                         1125970     0.0%
-    55  CONV_2D                    13814864     0.8%
-    56  DEPTHWISE_CONV_2D           9273570     0.5%
-    57  CONV_2D                    16225863     1.0%
-    58  CONV_2D                    22353911     1.4%
+    55  CONV_2D                    17421520     1.0%
+    56  DEPTHWISE_CONV_2D           9354124     0.5%
+    57  CONV_2D                    21459844     1.2%
+    58  CONV_2D                    29208055     1.7%
     59  AVERAGE_POOL_2D             1160393     0.0%
     60  RESHAPE                        1041     0.0%
-    61  FULLY_CONNECTED            11581083     0.7%
+    61  FULLY_CONNECTED            11581083     0.6%
     62  SOFTMAX                      383749     0.0%
     63  QUANTIZE                       6212     0.0%
 
 BITEXACT  1000 個輸出全部位元一致
 
 # --- section 大小 ---
-/tmp/restoretest/tflm/bare/build/X1/nn_bare  :
+/users/student/mr114/ccchuang26/ca-project/repo/tflm/bare/build/X1/nn_bare  :
 section                size         addr
-.text                117436   2147483648
-.rodata             5608356   2147601088
-.init_array               8   2153209448
-.data                     8   2153209456
+.text                117078   2147483648
+.rodata             5608364   2147600736
+.init_array               8   2153209104
+.data                     8   2153209120
 .tohost                  16   2153209856
-.bss                2179104   2153209872
+.bss                2166816   2153209872
 .riscv.attributes        63            0
 .debug_info           16896            0
 .debug_abbrev          8889            0
@@ -124,6 +124,6 @@ section                size         addr
 .debug_str             1551            0
 .debug_line_str        1215            0
 .debug_frame           1448            0
-Total               7984859
+Total               7972221
 
 

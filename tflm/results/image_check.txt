@@ -1,6 +1,6 @@
 # 真實圖片的絕對正確性檢查
-# 日期:   2026-11-02 18:36:53
-# 模型:   /tmp/restoretest/tflm/../model/eff-lite0/model.tflite
+# 日期:   2026-11-24 17:20:44
+# 模型:   /users/student/mr114/ccchuang26/ca-project/repo/tflm/../model/eff-lite0/model.tflite
 # 圖片:   tests/data/grace_hopper.bmp
 # 前處理: --norm pm1
 # 期望:   class 652
@@ -26,12 +26,11 @@ LiteRT top-5:
 input 150528 bytes, golden 1000 bytes
 
 === (2) TFLM@x86 vs LiteRT（跨框架，僅記錄）===
-make: Entering directory `/tmp/restoretest/tflm/host'
-g++ -std=c++17 -O2 -Wall -Wextra -Wno-unused-parameter -DTF_LITE_STATIC_MEMORY -DARENA_KB=1713 -fno-exceptions -fno-rtti -fno-threadsafe-statics -I/tmp/restoretest-work/tflite-micro -I/tmp/restoretest-work/tflite-micro/tensorflow/lite/micro/tools/make/downloads/flatbuffers/include -I/tmp/restoretest-work/tflite-micro/tensorflow/lite/micro/tools/make/downloads/gemmlowp -I/tmp/restoretest-work/tflite-micro/tensorflow/lite/micro/tools/make/downloads/ruy -I/tmp/restoretest-work/tflite-micro/tensorflow/lite/micro/tools/make/downloads/kissfft -I../gen -I../app  -MMD -MP -c ../app/nn_main.cc -o build/B0/nn_main.o
-g++ -std=c++17 -O2 -Wall -Wextra -Wno-unused-parameter -DTF_LITE_STATIC_MEMORY -DARENA_KB=1713 -fno-exceptions -fno-rtti -fno-threadsafe-statics -I/tmp/restoretest-work/tflite-micro -I/tmp/restoretest-work/tflite-micro/tensorflow/lite/micro/tools/make/downloads/flatbuffers/include -I/tmp/restoretest-work/tflite-micro/tensorflow/lite/micro/tools/make/downloads/gemmlowp -I/tmp/restoretest-work/tflite-micro/tensorflow/lite/micro/tools/make/downloads/ruy -I/tmp/restoretest-work/tflite-micro/tensorflow/lite/micro/tools/make/downloads/kissfft -I../gen -I../app  -MMD -MP -c ../gen/model_data.cc -o build/B0/model_data.o
-g++ -std=c++17 -O2 -Wall -Wextra -Wno-unused-parameter -DTF_LITE_STATIC_MEMORY -DARENA_KB=1713 -fno-exceptions -fno-rtti -fno-threadsafe-statics -I/tmp/restoretest-work/tflite-micro -I/tmp/restoretest-work/tflite-micro/tensorflow/lite/micro/tools/make/downloads/flatbuffers/include -I/tmp/restoretest-work/tflite-micro/tensorflow/lite/micro/tools/make/downloads/gemmlowp -I/tmp/restoretest-work/tflite-micro/tensorflow/lite/micro/tools/make/downloads/ruy -I/tmp/restoretest-work/tflite-micro/tensorflow/lite/micro/tools/make/downloads/kissfft -I../gen -I../app  -MMD -MP -c ../gen/input_data.cc -o build/B0/input_data.o
-g++ -std=c++17 -O2 -Wall -Wextra -Wno-unused-parameter -DTF_LITE_STATIC_MEMORY -DARENA_KB=1713 -fno-exceptions -fno-rtti -fno-threadsafe-statics -I/tmp/restoretest-work/tflite-micro -I/tmp/restoretest-work/tflite-micro/tensorflow/lite/micro/tools/make/downloads/flatbuffers/include -I/tmp/restoretest-work/tflite-micro/tensorflow/lite/micro/tools/make/downloads/gemmlowp -I/tmp/restoretest-work/tflite-micro/tensorflow/lite/micro/tools/make/downloads/ruy -I/tmp/restoretest-work/tflite-micro/tensorflow/lite/micro/tools/make/downloads/kissfft -I../gen -I../app  -MMD -MP -c ../gen/golden_data.cc -o build/B0/golden_data.o
-g++ build/B0/nn_main.o build/B0/prof.o build/B0/main_host.o build/B0/model_data.o build/B0/input_data.o build/B0/golden_data.o /tmp/restoretest-work/tflite-micro/gen/linux_x86_64_default_gcc/lib/libtensorflow-microlite.a -lm -o build/B0/nn_host
+make: Entering directory `/users/student/mr114/ccchuang26/ca-project/repo/tflm/host'
+g++ -std=c++17 -O2 -Wall -Wextra -Wno-unused-parameter -DTF_LITE_STATIC_MEMORY -DARENA_KB=1713 -fno-exceptions -fno-rtti -fno-threadsafe-statics -I/users/student/mr114//ccchuang26/ca-project/work/tflite-micro -I/users/student/mr114//ccchuang26/ca-project/work/tflite-micro/tensorflow/lite/micro/tools/make/downloads/flatbuffers/include -I/users/student/mr114//ccchuang26/ca-project/work/tflite-micro/tensorflow/lite/micro/tools/make/downloads/gemmlowp -I/users/student/mr114//ccchuang26/ca-project/work/tflite-micro/tensorflow/lite/micro/tools/make/downloads/ruy -I/users/student/mr114//ccchuang26/ca-project/work/tflite-micro/tensorflow/lite/micro/tools/make/downloads/kissfft -I../gen -I../app  -MMD -MP -c ../app/nn_main.cc -o build/B0/nn_main.o
+g++ -std=c++17 -O2 -Wall -Wextra -Wno-unused-parameter -DTF_LITE_STATIC_MEMORY -DARENA_KB=1713 -fno-exceptions -fno-rtti -fno-threadsafe-statics -I/users/student/mr114//ccchuang26/ca-project/work/tflite-micro -I/users/student/mr114//ccchuang26/ca-project/work/tflite-micro/tensorflow/lite/micro/tools/make/downloads/flatbuffers/include -I/users/student/mr114//ccchuang26/ca-project/work/tflite-micro/tensorflow/lite/micro/tools/make/downloads/gemmlowp -I/users/student/mr114//ccchuang26/ca-project/work/tflite-micro/tensorflow/lite/micro/tools/make/downloads/ruy -I/users/student/mr114//ccchuang26/ca-project/work/tflite-micro/tensorflow/lite/micro/tools/make/downloads/kissfft -I../gen -I../app  -MMD -MP -c ../gen/input_data.cc -o build/B0/input_data.o
+g++ -std=c++17 -O2 -Wall -Wextra -Wno-unused-parameter -DTF_LITE_STATIC_MEMORY -DARENA_KB=1713 -fno-exceptions -fno-rtti -fno-threadsafe-statics -I/users/student/mr114//ccchuang26/ca-project/work/tflite-micro -I/users/student/mr114//ccchuang26/ca-project/work/tflite-micro/tensorflow/lite/micro/tools/make/downloads/flatbuffers/include -I/users/student/mr114//ccchuang26/ca-project/work/tflite-micro/tensorflow/lite/micro/tools/make/downloads/gemmlowp -I/users/student/mr114//ccchuang26/ca-project/work/tflite-micro/tensorflow/lite/micro/tools/make/downloads/ruy -I/users/student/mr114//ccchuang26/ca-project/work/tflite-micro/tensorflow/lite/micro/tools/make/downloads/kissfft -I../gen -I../app  -MMD -MP -c ../gen/golden_data.cc -o build/B0/golden_data.o
+g++ build/B0/nn_main.o build/B0/prof.o build/B0/main_host.o build/B0/model_data.o build/B0/input_data.o build/B0/golden_data.o /users/student/mr114//ccchuang26/ca-project/work/tflite-micro/gen/linux_x86_64_default_gcc/lib/libtensorflow-microlite.a -lm -o build/B0/nn_host
 -> build/B0/nn_host
 --- nn_main: arena 1713 KiB ---
     輸入: image=grace_hopper.bmp norm=pm1
@@ -48,104 +47,104 @@ top-5 同序 3/5，同集合 5/5
 top-1 相同
 
 === 分段計數，單位 ns ===
-  AllocateTensors(含Prepare)        1113616
-  Invoke                         1421213915
-    其中 kernel 合計             1421210038  (99.9%)
-    框架 overhead                      3877  (0.0%)
-  合計                           1422327531
+  AllocateTensors(含Prepare)       55783762
+  Invoke                         1419965239
+    其中 kernel 合計             1419959418  (99.9%)
+    框架 overhead                      5821  (0.0%)
+  合計                           1475749001
 
 === 依 operator 彙總，單位 ns ===
   operator               次數         count   占Invoke
-  CONV_2D                  33    1224759757    86.1%
-  DEPTHWISE_CONV_2D        16     192020505    13.5%
-  ADD                       9       2571159     0.1%
-  FULLY_CONNECTED           1       1518428     0.1%
-  AVERAGE_POOL_2D           1        134583     0.0%
-  QUANTIZE                  2        103014     0.0%
-  SOFTMAX                   1        102272     0.0%
-  RESHAPE                   1           320     0.0%
+  CONV_2D                  33    1224486706    86.2%
+  DEPTHWISE_CONV_2D        16     190862925    13.4%
+  ADD                       9       2558261     0.1%
+  FULLY_CONNECTED           1       1662936     0.1%
+  QUANTIZE                  2        154120     0.0%
+  AVERAGE_POOL_2D           1        132459     0.0%
+  SOFTMAX                   1        101440     0.0%
+  RESHAPE                   1           571     0.0%
 
 === 每層（執行順序），單位 ns ===
    idx  operator                       count   占Invoke
-     0  QUANTIZE                     102423     0.0%
-     1  CONV_2D                    54589838     3.8%
-     2  DEPTHWISE_CONV_2D          24370129     1.7%
-     3  CONV_2D                    24100452     1.6%
-     4  CONV_2D                    86795183     6.1%
-     5  DEPTHWISE_CONV_2D          18962049     1.3%
-     6  CONV_2D                    24879377     1.7%
-     7  CONV_2D                    44777299     3.1%
-     8  DEPTHWISE_CONV_2D          28650946     2.0%
-     9  CONV_2D                    36234079     2.5%
-    10  ADD                          924009     0.0%
-    11  CONV_2D                    45190186     3.1%
-    12  DEPTHWISE_CONV_2D          15232491     1.0%
-    13  CONV_2D                    15061729     1.0%
-    14  CONV_2D                    28157006     1.9%
-    15  DEPTHWISE_CONV_2D          23642179     1.6%
-    16  CONV_2D                    24692386     1.7%
-    17  ADD                          386888     0.0%
-    18  CONV_2D                    28622813     2.0%
-    19  DEPTHWISE_CONV_2D           2804539     0.1%
-    20  CONV_2D                    12272750     0.8%
-    21  CONV_2D                    26620364     1.8%
-    22  DEPTHWISE_CONV_2D           5555015     0.3%
-    23  CONV_2D                    24123084     1.6%
-    24  ADD                          190519     0.0%
-    25  CONV_2D                    26546976     1.8%
-    26  DEPTHWISE_CONV_2D           5473883     0.3%
-    27  CONV_2D                    24190421     1.7%
-    28  ADD                          191721     0.0%
-    29  CONV_2D                    26494477     1.8%
-    30  DEPTHWISE_CONV_2D          11581378     0.8%
-    31  CONV_2D                    34406709     2.4%
-    32  CONV_2D                    51236997     3.6%
-    33  DEPTHWISE_CONV_2D          15489614     1.0%
-    34  CONV_2D                    47039738     3.3%
-    35  ADD                          266702     0.0%
-    36  CONV_2D                    50744600     3.5%
-    37  DEPTHWISE_CONV_2D          15417889     1.0%
-    38  CONV_2D                    47059014     3.3%
-    39  ADD                          267934     0.0%
-    40  CONV_2D                    50580001     3.5%
-    41  DEPTHWISE_CONV_2D           3884832     0.2%
-    42  CONV_2D                    20206262     1.4%
-    43  CONV_2D                    36087783     2.5%
-    44  DEPTHWISE_CONV_2D           5902289     0.4%
-    45  CONV_2D                    34435193     2.4%
-    46  ADD                          114505     0.0%
-    47  CONV_2D                    35915750     2.5%
-    48  DEPTHWISE_CONV_2D           5866402     0.4%
-    49  CONV_2D                    34420365     2.4%
-    50  ADD                          114416     0.0%
-    51  CONV_2D                    36021649     2.5%
-    52  DEPTHWISE_CONV_2D           5852545     0.4%
-    53  CONV_2D                    34643546     2.4%
-    54  ADD                          114465     0.0%
-    55  CONV_2D                    35880273     2.5%
-    56  DEPTHWISE_CONV_2D           3334325     0.2%
-    57  CONV_2D                    57490658     4.0%
-    58  CONV_2D                    65242799     4.5%
-    59  AVERAGE_POOL_2D              134583     0.0%
-    60  RESHAPE                         320     0.0%
-    61  FULLY_CONNECTED             1518428     0.1%
-    62  SOFTMAX                      102272     0.0%
-    63  QUANTIZE                        591     0.0%
+     0  QUANTIZE                     153108     0.0%
+     1  CONV_2D                    54579849     3.8%
+     2  DEPTHWISE_CONV_2D          24481751     1.7%
+     3  CONV_2D                    24062343     1.6%
+     4  CONV_2D                    86873074     6.1%
+     5  DEPTHWISE_CONV_2D          18946956     1.3%
+     6  CONV_2D                    24825628     1.7%
+     7  CONV_2D                    44314752     3.1%
+     8  DEPTHWISE_CONV_2D          28833921     2.0%
+     9  CONV_2D                    36183868     2.5%
+    10  ADD                          919018     0.0%
+    11  CONV_2D                    44944587     3.1%
+    12  DEPTHWISE_CONV_2D          14446166     1.0%
+    13  CONV_2D                    15068034     1.0%
+    14  CONV_2D                    28140258     1.9%
+    15  DEPTHWISE_CONV_2D          23559938     1.6%
+    16  CONV_2D                    24532326     1.7%
+    17  ADD                          381046     0.0%
+    18  CONV_2D                    28589433     2.0%
+    19  DEPTHWISE_CONV_2D           2793601     0.1%
+    20  CONV_2D                    12271598     0.8%
+    21  CONV_2D                    26244204     1.8%
+    22  DEPTHWISE_CONV_2D           5546487     0.3%
+    23  CONV_2D                    24095524     1.6%
+    24  ADD                          190629     0.0%
+    25  CONV_2D                    26426016     1.8%
+    26  DEPTHWISE_CONV_2D           5485361     0.3%
+    27  CONV_2D                    24113108     1.6%
+    28  ADD                          190578     0.0%
+    29  CONV_2D                    26251698     1.8%
+    30  DEPTHWISE_CONV_2D          11268603     0.7%
+    31  CONV_2D                    33759922     2.3%
+    32  CONV_2D                    50804512     3.5%
+    33  DEPTHWISE_CONV_2D          15393337     1.0%
+    34  CONV_2D                    47018315     3.3%
+    35  ADD                          266762     0.0%
+    36  CONV_2D                    50615216     3.5%
+    37  DEPTHWISE_CONV_2D          15430136     1.0%
+    38  CONV_2D                    47026580     3.3%
+    39  ADD                          266722     0.0%
+    40  CONV_2D                    50342173     3.5%
+    41  DEPTHWISE_CONV_2D           3871047     0.2%
+    42  CONV_2D                    20176628     1.4%
+    43  CONV_2D                    36028476     2.5%
+    44  DEPTHWISE_CONV_2D           5848433     0.4%
+    45  CONV_2D                    34423509     2.4%
+    46  ADD                          114455     0.0%
+    47  CONV_2D                    39552200     2.7%
+    48  DEPTHWISE_CONV_2D           5806085     0.4%
+    49  CONV_2D                    34651888     2.4%
+    50  ADD                          114575     0.0%
+    51  CONV_2D                    35834261     2.5%
+    52  DEPTHWISE_CONV_2D           5825201     0.4%
+    53  CONV_2D                    34425763     2.4%
+    54  ADD                          114476     0.0%
+    55  CONV_2D                    35852094     2.5%
+    56  DEPTHWISE_CONV_2D           3325902     0.2%
+    57  CONV_2D                    57374233     4.0%
+    58  CONV_2D                    65084636     4.5%
+    59  AVERAGE_POOL_2D              132459     0.0%
+    60  RESHAPE                         571     0.0%
+    61  FULLY_CONNECTED             1662936     0.1%
+    62  SOFTMAX                      101440     0.0%
+    63  QUANTIZE                       1012     0.0%
 
 CLOSE  top-1 相同、不一致率 0.6%（<=5%），最大差 1 LSB
        跨框架差異屬正常範圍。之後 Spike 要對的 golden 是這份 TFLM 輸出，不是 LiteRT
 輸出已存到 tflm_out.bin (1000 bytes)
 
 == HOST CLOSE ==
-make: Leaving directory `/tmp/restoretest/tflm/host'
+make: Leaving directory `/users/student/mr114/ccchuang26/ca-project/repo/tflm/host'
 
 === (3) golden := TFLM@x86 的輸出（B0）===
 
 === (4) B0 on x86 ===
-make: Entering directory `/tmp/restoretest/tflm/host'
-g++ -std=c++17 -O2 -Wall -Wextra -Wno-unused-parameter -DTF_LITE_STATIC_MEMORY -DARENA_KB=1713 -fno-exceptions -fno-rtti -fno-threadsafe-statics -I/tmp/restoretest-work/tflite-micro -I/tmp/restoretest-work/tflite-micro/tensorflow/lite/micro/tools/make/downloads/flatbuffers/include -I/tmp/restoretest-work/tflite-micro/tensorflow/lite/micro/tools/make/downloads/gemmlowp -I/tmp/restoretest-work/tflite-micro/tensorflow/lite/micro/tools/make/downloads/ruy -I/tmp/restoretest-work/tflite-micro/tensorflow/lite/micro/tools/make/downloads/kissfft -I../gen -I../app  -MMD -MP -c ../app/nn_main.cc -o build/B0/nn_main.o
-g++ -std=c++17 -O2 -Wall -Wextra -Wno-unused-parameter -DTF_LITE_STATIC_MEMORY -DARENA_KB=1713 -fno-exceptions -fno-rtti -fno-threadsafe-statics -I/tmp/restoretest-work/tflite-micro -I/tmp/restoretest-work/tflite-micro/tensorflow/lite/micro/tools/make/downloads/flatbuffers/include -I/tmp/restoretest-work/tflite-micro/tensorflow/lite/micro/tools/make/downloads/gemmlowp -I/tmp/restoretest-work/tflite-micro/tensorflow/lite/micro/tools/make/downloads/ruy -I/tmp/restoretest-work/tflite-micro/tensorflow/lite/micro/tools/make/downloads/kissfft -I../gen -I../app  -MMD -MP -c ../gen/golden_data.cc -o build/B0/golden_data.o
-g++ build/B0/nn_main.o build/B0/prof.o build/B0/main_host.o build/B0/model_data.o build/B0/input_data.o build/B0/golden_data.o /tmp/restoretest-work/tflite-micro/gen/linux_x86_64_default_gcc/lib/libtensorflow-microlite.a -lm -o build/B0/nn_host
+make: Entering directory `/users/student/mr114/ccchuang26/ca-project/repo/tflm/host'
+g++ -std=c++17 -O2 -Wall -Wextra -Wno-unused-parameter -DTF_LITE_STATIC_MEMORY -DARENA_KB=1713 -fno-exceptions -fno-rtti -fno-threadsafe-statics -I/users/student/mr114//ccchuang26/ca-project/work/tflite-micro -I/users/student/mr114//ccchuang26/ca-project/work/tflite-micro/tensorflow/lite/micro/tools/make/downloads/flatbuffers/include -I/users/student/mr114//ccchuang26/ca-project/work/tflite-micro/tensorflow/lite/micro/tools/make/downloads/gemmlowp -I/users/student/mr114//ccchuang26/ca-project/work/tflite-micro/tensorflow/lite/micro/tools/make/downloads/ruy -I/users/student/mr114//ccchuang26/ca-project/work/tflite-micro/tensorflow/lite/micro/tools/make/downloads/kissfft -I../gen -I../app  -MMD -MP -c ../app/nn_main.cc -o build/B0/nn_main.o
+g++ -std=c++17 -O2 -Wall -Wextra -Wno-unused-parameter -DTF_LITE_STATIC_MEMORY -DARENA_KB=1713 -fno-exceptions -fno-rtti -fno-threadsafe-statics -I/users/student/mr114//ccchuang26/ca-project/work/tflite-micro -I/users/student/mr114//ccchuang26/ca-project/work/tflite-micro/tensorflow/lite/micro/tools/make/downloads/flatbuffers/include -I/users/student/mr114//ccchuang26/ca-project/work/tflite-micro/tensorflow/lite/micro/tools/make/downloads/gemmlowp -I/users/student/mr114//ccchuang26/ca-project/work/tflite-micro/tensorflow/lite/micro/tools/make/downloads/ruy -I/users/student/mr114//ccchuang26/ca-project/work/tflite-micro/tensorflow/lite/micro/tools/make/downloads/kissfft -I../gen -I../app  -MMD -MP -c ../gen/golden_data.cc -o build/B0/golden_data.o
+g++ build/B0/nn_main.o build/B0/prof.o build/B0/main_host.o build/B0/model_data.o build/B0/input_data.o build/B0/golden_data.o /users/student/mr114//ccchuang26/ca-project/work/tflite-micro/gen/linux_x86_64_default_gcc/lib/libtensorflow-microlite.a -lm -o build/B0/nn_host
 -> build/B0/nn_host
 --- nn_main: arena 1713 KiB ---
     輸入: image=grace_hopper.bmp norm=pm1
@@ -162,105 +161,105 @@ top-5 同序 5/5，同集合 5/5
 top-1 相同
 
 === 分段計數，單位 ns ===
-  AllocateTensors(含Prepare)        1173228
-  Invoke                         1418705164
-    其中 kernel 合計             1418701318  (99.9%)
-    框架 overhead                      3846  (0.0%)
-  合計                           1419878392
+  AllocateTensors(含Prepare)       29918010
+  Invoke                         1415979116
+    其中 kernel 合計             1415973642  (99.9%)
+    框架 overhead                      5474  (0.0%)
+  合計                           1445897126
 
 === 依 operator 彙總，單位 ns ===
   operator               次數         count   占Invoke
-  CONV_2D                  33    1223087249    86.2%
-  DEPTHWISE_CONV_2D        16     191173982    13.4%
-  ADD                       9       2573012     0.1%
-  FULLY_CONNECTED           1       1527315     0.1%
-  AVERAGE_POOL_2D           1        133722     0.0%
-  QUANTIZE                  2        104207     0.0%
-  SOFTMAX                   1        101501     0.0%
-  RESHAPE                   1           330     0.0%
+  CONV_2D                  33    1220897010    86.2%
+  DEPTHWISE_CONV_2D        16     190441420    13.4%
+  ADD                       9       2563797     0.1%
+  FULLY_CONNECTED           1       1691390     0.1%
+  QUANTIZE                  2        145554     0.0%
+  AVERAGE_POOL_2D           1        132730     0.0%
+  SOFTMAX                   1        101120     0.0%
+  RESHAPE                   1           621     0.0%
 
 === 每層（執行順序），單位 ns ===
    idx  operator                       count   占Invoke
-     0  QUANTIZE                     103615     0.0%
-     1  CONV_2D                    54724371     3.8%
-     2  DEPTHWISE_CONV_2D          24277354     1.7%
-     3  CONV_2D                    24094781     1.6%
-     4  CONV_2D                    86811344     6.1%
-     5  DEPTHWISE_CONV_2D          18968733     1.3%
-     6  CONV_2D                    24847798     1.7%
-     7  CONV_2D                    44332982     3.1%
-     8  DEPTHWISE_CONV_2D          28740274     2.0%
-     9  CONV_2D                    36301566     2.5%
-    10  ADD                          916986     0.0%
-    11  CONV_2D                    44891394     3.1%
-    12  DEPTHWISE_CONV_2D          14464605     1.0%
-    13  CONV_2D                    15083510     1.0%
-    14  CONV_2D                    28110519     1.9%
-    15  DEPTHWISE_CONV_2D          23654091     1.6%
-    16  CONV_2D                    24521514     1.7%
-    17  ADD                          386197     0.0%
-    18  CONV_2D                    28583850     2.0%
-    19  DEPTHWISE_CONV_2D           2805049     0.1%
-    20  CONV_2D                    12291735     0.8%
-    21  CONV_2D                    26491451     1.8%
-    22  DEPTHWISE_CONV_2D           5550687     0.3%
-    23  CONV_2D                    24119838     1.7%
-    24  ADD                          190649     0.0%
-    25  CONV_2D                    26556113     1.8%
-    26  DEPTHWISE_CONV_2D           5469194     0.3%
-    27  CONV_2D                    24111132     1.6%
-    28  ADD                          191540     0.0%
-    29  CONV_2D                    26475312     1.8%
-    30  DEPTHWISE_CONV_2D          11389256     0.8%
-    31  CONV_2D                    33761515     2.3%
-    32  CONV_2D                    50841031     3.5%
-    33  DEPTHWISE_CONV_2D          15509793     1.0%
-    34  CONV_2D                    47796842     3.3%
-    35  ADD                          267373     0.0%
-    36  CONV_2D                    50765069     3.5%
-    37  DEPTHWISE_CONV_2D          15423590     1.0%
-    38  CONV_2D                    47019589     3.3%
-    39  ADD                          271831     0.0%
-    40  CONV_2D                    50536569     3.5%
-    41  DEPTHWISE_CONV_2D           3914708     0.2%
-    42  CONV_2D                    20367115     1.4%
-    43  CONV_2D                    36066123     2.5%
-    44  DEPTHWISE_CONV_2D           5923559     0.4%
-    45  CONV_2D                    34417951     2.4%
-    46  ADD                          114666     0.0%
-    47  CONV_2D                    35919096     2.5%
-    48  DEPTHWISE_CONV_2D           5872423     0.4%
-    49  CONV_2D                    34399286     2.4%
-    50  ADD                          118944     0.0%
-    51  CONV_2D                    36164177     2.5%
-    52  DEPTHWISE_CONV_2D           5889365     0.4%
-    53  CONV_2D                    34392673     2.4%
-    54  ADD                          114826     0.0%
-    55  CONV_2D                    35909679     2.5%
-    56  DEPTHWISE_CONV_2D           3321301     0.2%
-    57  CONV_2D                    57368518     4.0%
-    58  CONV_2D                    65012806     4.5%
-    59  AVERAGE_POOL_2D              133722     0.0%
-    60  RESHAPE                         330     0.0%
-    61  FULLY_CONNECTED             1527315     0.1%
-    62  SOFTMAX                      101501     0.0%
-    63  QUANTIZE                        592     0.0%
+     0  QUANTIZE                     144562     0.0%
+     1  CONV_2D                    54573697     3.8%
+     2  DEPTHWISE_CONV_2D          24260255     1.7%
+     3  CONV_2D                    24082981     1.7%
+     4  CONV_2D                    86900585     6.1%
+     5  DEPTHWISE_CONV_2D          18911359     1.3%
+     6  CONV_2D                    24820187     1.7%
+     7  CONV_2D                    44323570     3.1%
+     8  DEPTHWISE_CONV_2D          28712083     2.0%
+     9  CONV_2D                    36162208     2.5%
+    10  ADD                          919859     0.0%
+    11  CONV_2D                    44909821     3.1%
+    12  DEPTHWISE_CONV_2D          14444342     1.0%
+    13  CONV_2D                    15074968     1.0%
+    14  CONV_2D                    28194961     1.9%
+    15  DEPTHWISE_CONV_2D          23593862     1.6%
+    16  CONV_2D                    24541052     1.7%
+    17  ADD                          380936     0.0%
+    18  CONV_2D                    28575116     2.0%
+    19  DEPTHWISE_CONV_2D           2792068     0.1%
+    20  CONV_2D                    12282478     0.8%
+    21  CONV_2D                    26264382     1.8%
+    22  DEPTHWISE_CONV_2D           5538211     0.3%
+    23  CONV_2D                    24109300     1.7%
+    24  ADD                          190658     0.0%
+    25  CONV_2D                    26442477     1.8%
+    26  DEPTHWISE_CONV_2D           5472006     0.3%
+    27  CONV_2D                    24116895     1.7%
+    28  ADD                          190508     0.0%
+    29  CONV_2D                    26276825     1.8%
+    30  DEPTHWISE_CONV_2D          11344655     0.8%
+    31  CONV_2D                    33736969     2.3%
+    32  CONV_2D                    50797660     3.5%
+    33  DEPTHWISE_CONV_2D          15372707     1.0%
+    34  CONV_2D                    46992767     3.3%
+    35  ADD                          266901     0.0%
+    36  CONV_2D                    50646926     3.5%
+    37  DEPTHWISE_CONV_2D          15354684     1.0%
+    38  CONV_2D                    47020239     3.3%
+    39  ADD                          266781     0.0%
+    40  CONV_2D                    50345580     3.5%
+    41  DEPTHWISE_CONV_2D           3859475     0.2%
+    42  CONV_2D                    20185134     1.4%
+    43  CONV_2D                    36033947     2.5%
+    44  DEPTHWISE_CONV_2D           5817566     0.4%
+    45  CONV_2D                    34403431     2.4%
+    46  ADD                          114365     0.0%
+    47  CONV_2D                    35905715     2.5%
+    48  DEPTHWISE_CONV_2D           5787960     0.4%
+    49  CONV_2D                    34622062     2.4%
+    50  ADD                          114445     0.0%
+    51  CONV_2D                    35861873     2.5%
+    52  DEPTHWISE_CONV_2D           5846911     0.4%
+    53  CONV_2D                    34411506     2.4%
+    54  ADD                          119344     0.0%
+    55  CONV_2D                    35841685     2.5%
+    56  DEPTHWISE_CONV_2D           3333276     0.2%
+    57  CONV_2D                    57393288     4.0%
+    58  CONV_2D                    65046725     4.5%
+    59  AVERAGE_POOL_2D              132730     0.0%
+    60  RESHAPE                         621     0.0%
+    61  FULLY_CONNECTED             1691390     0.1%
+    62  SOFTMAX                      101120     0.0%
+    63  QUANTIZE                        992     0.0%
 
 BITEXACT  1000 個輸出全部位元一致
 輸出已存到 tflm_out.bin (1000 bytes)
 
 == HOST BITEXACT ==
-make: Leaving directory `/tmp/restoretest/tflm/host'
+make: Leaving directory `/users/student/mr114/ccchuang26/ca-project/repo/tflm/host'
 
 === (4) B0 on RV64/Spike ===
-make: Entering directory `/tmp/restoretest/tflm/bare'
-/users/student/mr114//ccchuang26/ca-project/riscv-medany/bin/riscv64-unknown-elf-g++ -march=rv64imc_zicsr -mabi=lp64 -mcmodel=medany -std=c++17 -O2 -Wall -Wextra -Wno-unused-parameter -fno-exceptions -fno-rtti -fno-threadsafe-statics -fno-use-cxa-atexit -fomit-frame-pointer -funsigned-char -fno-delete-null-pointer-checks -DTF_LITE_STATIC_MEMORY -DTFLM_REMOVE_VIRTUAL_DELETE -DTF_LITE_MCU_DEBUG_LOG -DTF_LITE_USE_GLOBAL_CMATH_FUNCTIONS -DTF_LITE_USE_GLOBAL_MIN -DTF_LITE_USE_GLOBAL_MAX -DARENA_KB=1713 -I/tmp/restoretest-work/tflite-micro -I/tmp/restoretest-work/tflite-micro/tensorflow/lite/micro/tools/make/downloads/flatbuffers/include -I/tmp/restoretest-work/tflite-micro/tensorflow/lite/micro/tools/make/downloads -I/tmp/restoretest-work/tflite-micro/tensorflow/lite/micro/tools/make/downloads/eyalroz_printf/src -I../gen -I../app  -MMD -MP -c ../app/nn_main.cc -o build/B0/nn_main.o
-/users/student/mr114//ccchuang26/ca-project/riscv-medany/bin/riscv64-unknown-elf-g++ -march=rv64imc_zicsr -mabi=lp64 -mcmodel=medany -std=c++17 -O2 -Wall -Wextra -Wno-unused-parameter -fno-exceptions -fno-rtti -fno-threadsafe-statics -fno-use-cxa-atexit -fomit-frame-pointer -funsigned-char -fno-delete-null-pointer-checks -DTF_LITE_STATIC_MEMORY -DTFLM_REMOVE_VIRTUAL_DELETE -DTF_LITE_MCU_DEBUG_LOG -DTF_LITE_USE_GLOBAL_CMATH_FUNCTIONS -DTF_LITE_USE_GLOBAL_MIN -DTF_LITE_USE_GLOBAL_MAX -DARENA_KB=1713 -I/tmp/restoretest-work/tflite-micro -I/tmp/restoretest-work/tflite-micro/tensorflow/lite/micro/tools/make/downloads/flatbuffers/include -I/tmp/restoretest-work/tflite-micro/tensorflow/lite/micro/tools/make/downloads -I/tmp/restoretest-work/tflite-micro/tensorflow/lite/micro/tools/make/downloads/eyalroz_printf/src -I../gen -I../app  -MMD -MP -c ../gen/input_data.cc -o build/B0/input_data.o
-/users/student/mr114//ccchuang26/ca-project/riscv-medany/bin/riscv64-unknown-elf-g++ -march=rv64imc_zicsr -mabi=lp64 -mcmodel=medany -std=c++17 -O2 -Wall -Wextra -Wno-unused-parameter -fno-exceptions -fno-rtti -fno-threadsafe-statics -fno-use-cxa-atexit -fomit-frame-pointer -funsigned-char -fno-delete-null-pointer-checks -DTF_LITE_STATIC_MEMORY -DTFLM_REMOVE_VIRTUAL_DELETE -DTF_LITE_MCU_DEBUG_LOG -DTF_LITE_USE_GLOBAL_CMATH_FUNCTIONS -DTF_LITE_USE_GLOBAL_MIN -DTF_LITE_USE_GLOBAL_MAX -DARENA_KB=1713 -I/tmp/restoretest-work/tflite-micro -I/tmp/restoretest-work/tflite-micro/tensorflow/lite/micro/tools/make/downloads/flatbuffers/include -I/tmp/restoretest-work/tflite-micro/tensorflow/lite/micro/tools/make/downloads -I/tmp/restoretest-work/tflite-micro/tensorflow/lite/micro/tools/make/downloads/eyalroz_printf/src -I../gen -I../app  -MMD -MP -c ../gen/golden_data.cc -o build/B0/golden_data.o
-/users/student/mr114//ccchuang26/ca-project/riscv-medany/bin/riscv64-unknown-elf-g++ -march=rv64imc_zicsr -mabi=lp64 -mcmodel=medany -nostdlib -nostartfiles -mno-relax -T link.ld -Wl,--defsym=LOAD_BASE=0x80000000 -Wl,--no-warn-rwx-segments build/B0/nn_main.o build/B0/prof.o build/B0/main_bare.o build/B0/syscalls.o build/B0/libc_min.o build/B0/model_data.o build/B0/input_data.o build/B0/golden_data.o /tmp/restoretest-work/tflite-micro/gen/riscv64_generic_riscv64_default_gcc/lib/libtensorflow-microlite.a -lgcc -o build/B0/nn_bare
+make: Entering directory `/users/student/mr114/ccchuang26/ca-project/repo/tflm/bare'
+/users/student/mr114//ccchuang26/ca-project/riscv-medany/bin/riscv64-unknown-elf-g++ -march=rv64imc_zicsr -mabi=lp64 -mcmodel=medany -std=c++17 -O2 -Wall -Wextra -Wno-unused-parameter -fno-exceptions -fno-rtti -fno-threadsafe-statics -fno-use-cxa-atexit -fomit-frame-pointer -funsigned-char -fno-delete-null-pointer-checks -DTF_LITE_STATIC_MEMORY -DTFLM_REMOVE_VIRTUAL_DELETE -DTF_LITE_MCU_DEBUG_LOG -DTF_LITE_USE_GLOBAL_CMATH_FUNCTIONS -DTF_LITE_USE_GLOBAL_MIN -DTF_LITE_USE_GLOBAL_MAX -DARENA_KB=1713 -I/users/student/mr114//ccchuang26/ca-project/work/tflite-micro -I/users/student/mr114//ccchuang26/ca-project/work/tflite-micro/tensorflow/lite/micro/tools/make/downloads/flatbuffers/include -I/users/student/mr114//ccchuang26/ca-project/work/tflite-micro/tensorflow/lite/micro/tools/make/downloads -I/users/student/mr114//ccchuang26/ca-project/work/tflite-micro/tensorflow/lite/micro/tools/make/downloads/eyalroz_printf/src -I../gen -I../app  -MMD -MP -c ../app/nn_main.cc -o build/B0/nn_main.o
+/users/student/mr114//ccchuang26/ca-project/riscv-medany/bin/riscv64-unknown-elf-g++ -march=rv64imc_zicsr -mabi=lp64 -mcmodel=medany -std=c++17 -O2 -Wall -Wextra -Wno-unused-parameter -fno-exceptions -fno-rtti -fno-threadsafe-statics -fno-use-cxa-atexit -fomit-frame-pointer -funsigned-char -fno-delete-null-pointer-checks -DTF_LITE_STATIC_MEMORY -DTFLM_REMOVE_VIRTUAL_DELETE -DTF_LITE_MCU_DEBUG_LOG -DTF_LITE_USE_GLOBAL_CMATH_FUNCTIONS -DTF_LITE_USE_GLOBAL_MIN -DTF_LITE_USE_GLOBAL_MAX -DARENA_KB=1713 -I/users/student/mr114//ccchuang26/ca-project/work/tflite-micro -I/users/student/mr114//ccchuang26/ca-project/work/tflite-micro/tensorflow/lite/micro/tools/make/downloads/flatbuffers/include -I/users/student/mr114//ccchuang26/ca-project/work/tflite-micro/tensorflow/lite/micro/tools/make/downloads -I/users/student/mr114//ccchuang26/ca-project/work/tflite-micro/tensorflow/lite/micro/tools/make/downloads/eyalroz_printf/src -I../gen -I../app  -MMD -MP -c ../gen/input_data.cc -o build/B0/input_data.o
+/users/student/mr114//ccchuang26/ca-project/riscv-medany/bin/riscv64-unknown-elf-g++ -march=rv64imc_zicsr -mabi=lp64 -mcmodel=medany -std=c++17 -O2 -Wall -Wextra -Wno-unused-parameter -fno-exceptions -fno-rtti -fno-threadsafe-statics -fno-use-cxa-atexit -fomit-frame-pointer -funsigned-char -fno-delete-null-pointer-checks -DTF_LITE_STATIC_MEMORY -DTFLM_REMOVE_VIRTUAL_DELETE -DTF_LITE_MCU_DEBUG_LOG -DTF_LITE_USE_GLOBAL_CMATH_FUNCTIONS -DTF_LITE_USE_GLOBAL_MIN -DTF_LITE_USE_GLOBAL_MAX -DARENA_KB=1713 -I/users/student/mr114//ccchuang26/ca-project/work/tflite-micro -I/users/student/mr114//ccchuang26/ca-project/work/tflite-micro/tensorflow/lite/micro/tools/make/downloads/flatbuffers/include -I/users/student/mr114//ccchuang26/ca-project/work/tflite-micro/tensorflow/lite/micro/tools/make/downloads -I/users/student/mr114//ccchuang26/ca-project/work/tflite-micro/tensorflow/lite/micro/tools/make/downloads/eyalroz_printf/src -I../gen -I../app  -MMD -MP -c ../gen/golden_data.cc -o build/B0/golden_data.o
+/users/student/mr114//ccchuang26/ca-project/riscv-medany/bin/riscv64-unknown-elf-g++ -march=rv64imc_zicsr -mabi=lp64 -mcmodel=medany -nostdlib -nostartfiles -mno-relax -T link.ld -Wl,--defsym=LOAD_BASE=0x80000000 -Wl,--no-warn-rwx-segments build/B0/nn_main.o build/B0/prof.o build/B0/main_bare.o build/B0/syscalls.o build/B0/libc_min.o build/B0/model_data.o build/B0/input_data.o build/B0/golden_data.o /users/student/mr114//ccchuang26/ca-project/work/tflite-micro/gen/riscv64_generic_riscv64_default_gcc/lib/libtensorflow-microlite.a -lgcc -o build/B0/nn_bare
 -> build/B0/nn_bare
    text	   data	    bss	    dec	    hex	filename
-5730180	     32	1757216	7487428	 723fc4	build/B0/nn_bare
+5730210	     32	1757216	7487458	 723fe2	build/B0/nn_bare
 spike --isa=rv64imc_zicsr -m64 build/B0/nn_bare   （可能要跑幾分鐘）
 --- nn_main: arena 1713 KiB ---
     輸入: image=grace_hopper.bmp norm=pm1
@@ -277,11 +276,11 @@ top-5 同序 5/5，同集合 5/5
 top-1 相同
 
 === 分段計數，單位 instret ===
-  AllocateTensors(含Prepare)       15058298
+  AllocateTensors(含Prepare)       15057926
   Invoke                        19575470856
     其中 kernel 合計            19575466383  (99.9%)
     框架 overhead                      4473  (0.0%)
-  合計                          19590529154
+  合計                          19590528782
 
 === 依 operator 彙總，單位 instret ===
   operator               次數         count   占Invoke
@@ -364,19 +363,17 @@ top-1 相同
 BITEXACT  1000 個輸出全部位元一致
 --- spike 離開碼 0 ---
 BITEXACT：bare-metal 與 x86 位元完全相同
-make: Leaving directory `/tmp/restoretest/tflm/bare'
+make: Leaving directory `/users/student/mr114/ccchuang26/ca-project/repo/tflm/bare'
 
 === (4) B1 on x86 ===
-make: Entering directory `/tmp/restoretest/tflm/host'
-g++ -std=c++17 -O2 -Wall -Wextra -Wno-unused-parameter -DTF_LITE_STATIC_MEMORY -DARENA_KB=1713 -fno-exceptions -fno-rtti -fno-threadsafe-statics -I/tmp/restoretest-work/tflite-micro -I/tmp/restoretest-work/tflite-micro/tensorflow/lite/micro/tools/make/downloads/flatbuffers/include -I/tmp/restoretest-work/tflite-micro/tensorflow/lite/micro/tools/make/downloads/gemmlowp -I/tmp/restoretest-work/tflite-micro/tensorflow/lite/micro/tools/make/downloads/ruy -I/tmp/restoretest-work/tflite-micro/tensorflow/lite/micro/tools/make/downloads/kissfft -I../gen -I../app -DUSE_CONV_XQ -DTFLM_REG_CONV_2D='Register_CONV_2D_XQ()' -DUSE_DWCONV_XQ -DTFLM_REG_DEPTHWISE_CONV_2D='Register_DEPTHWISE_CONV_2D_XQ()' -MMD -MP -c ../app/nn_main.cc -o build/B1/nn_main.o
-g++ -std=c++17 -O2 -Wall -Wextra -Wno-unused-parameter -DTF_LITE_STATIC_MEMORY -DARENA_KB=1713 -fno-exceptions -fno-rtti -fno-threadsafe-statics -I/tmp/restoretest-work/tflite-micro -I/tmp/restoretest-work/tflite-micro/tensorflow/lite/micro/tools/make/downloads/flatbuffers/include -I/tmp/restoretest-work/tflite-micro/tensorflow/lite/micro/tools/make/downloads/gemmlowp -I/tmp/restoretest-work/tflite-micro/tensorflow/lite/micro/tools/make/downloads/ruy -I/tmp/restoretest-work/tflite-micro/tensorflow/lite/micro/tools/make/downloads/kissfft -I../gen -I../app -DUSE_CONV_XQ -DTFLM_REG_CONV_2D='Register_CONV_2D_XQ()' -DUSE_DWCONV_XQ -DTFLM_REG_DEPTHWISE_CONV_2D='Register_DEPTHWISE_CONV_2D_XQ()' -MMD -MP -c ../app/prof.cc -o build/B1/prof.o
-g++ -std=c++17 -O2 -Wall -Wextra -Wno-unused-parameter -DTF_LITE_STATIC_MEMORY -DARENA_KB=1713 -fno-exceptions -fno-rtti -fno-threadsafe-statics -I/tmp/restoretest-work/tflite-micro -I/tmp/restoretest-work/tflite-micro/tensorflow/lite/micro/tools/make/downloads/flatbuffers/include -I/tmp/restoretest-work/tflite-micro/tensorflow/lite/micro/tools/make/downloads/gemmlowp -I/tmp/restoretest-work/tflite-micro/tensorflow/lite/micro/tools/make/downloads/ruy -I/tmp/restoretest-work/tflite-micro/tensorflow/lite/micro/tools/make/downloads/kissfft -I../gen -I../app -DUSE_CONV_XQ -DTFLM_REG_CONV_2D='Register_CONV_2D_XQ()' -DUSE_DWCONV_XQ -DTFLM_REG_DEPTHWISE_CONV_2D='Register_DEPTHWISE_CONV_2D_XQ()' -MMD -MP -c ../app/conv_xq.cc -o build/B1/conv_xq.o
-g++ -std=c++17 -O2 -Wall -Wextra -Wno-unused-parameter -DTF_LITE_STATIC_MEMORY -DARENA_KB=1713 -fno-exceptions -fno-rtti -fno-threadsafe-statics -I/tmp/restoretest-work/tflite-micro -I/tmp/restoretest-work/tflite-micro/tensorflow/lite/micro/tools/make/downloads/flatbuffers/include -I/tmp/restoretest-work/tflite-micro/tensorflow/lite/micro/tools/make/downloads/gemmlowp -I/tmp/restoretest-work/tflite-micro/tensorflow/lite/micro/tools/make/downloads/ruy -I/tmp/restoretest-work/tflite-micro/tensorflow/lite/micro/tools/make/downloads/kissfft -I../gen -I../app -DUSE_CONV_XQ -DTFLM_REG_CONV_2D='Register_CONV_2D_XQ()' -DUSE_DWCONV_XQ -DTFLM_REG_DEPTHWISE_CONV_2D='Register_DEPTHWISE_CONV_2D_XQ()' -MMD -MP -c ../app/dwconv_xq.cc -o build/B1/dwconv_xq.o
-g++ -std=c++17 -O2 -Wall -Wextra -Wno-unused-parameter -DTF_LITE_STATIC_MEMORY -DARENA_KB=1713 -fno-exceptions -fno-rtti -fno-threadsafe-statics -I/tmp/restoretest-work/tflite-micro -I/tmp/restoretest-work/tflite-micro/tensorflow/lite/micro/tools/make/downloads/flatbuffers/include -I/tmp/restoretest-work/tflite-micro/tensorflow/lite/micro/tools/make/downloads/gemmlowp -I/tmp/restoretest-work/tflite-micro/tensorflow/lite/micro/tools/make/downloads/ruy -I/tmp/restoretest-work/tflite-micro/tensorflow/lite/micro/tools/make/downloads/kissfft -I../gen -I../app -DUSE_CONV_XQ -DTFLM_REG_CONV_2D='Register_CONV_2D_XQ()' -DUSE_DWCONV_XQ -DTFLM_REG_DEPTHWISE_CONV_2D='Register_DEPTHWISE_CONV_2D_XQ()' -MMD -MP -c main_host.cc -o build/B1/main_host.o
-g++ -std=c++17 -O2 -Wall -Wextra -Wno-unused-parameter -DTF_LITE_STATIC_MEMORY -DARENA_KB=1713 -fno-exceptions -fno-rtti -fno-threadsafe-statics -I/tmp/restoretest-work/tflite-micro -I/tmp/restoretest-work/tflite-micro/tensorflow/lite/micro/tools/make/downloads/flatbuffers/include -I/tmp/restoretest-work/tflite-micro/tensorflow/lite/micro/tools/make/downloads/gemmlowp -I/tmp/restoretest-work/tflite-micro/tensorflow/lite/micro/tools/make/downloads/ruy -I/tmp/restoretest-work/tflite-micro/tensorflow/lite/micro/tools/make/downloads/kissfft -I../gen -I../app -DUSE_CONV_XQ -DTFLM_REG_CONV_2D='Register_CONV_2D_XQ()' -DUSE_DWCONV_XQ -DTFLM_REG_DEPTHWISE_CONV_2D='Register_DEPTHWISE_CONV_2D_XQ()' -MMD -MP -c ../gen/model_data.cc -o build/B1/model_data.o
-g++ -std=c++17 -O2 -Wall -Wextra -Wno-unused-parameter -DTF_LITE_STATIC_MEMORY -DARENA_KB=1713 -fno-exceptions -fno-rtti -fno-threadsafe-statics -I/tmp/restoretest-work/tflite-micro -I/tmp/restoretest-work/tflite-micro/tensorflow/lite/micro/tools/make/downloads/flatbuffers/include -I/tmp/restoretest-work/tflite-micro/tensorflow/lite/micro/tools/make/downloads/gemmlowp -I/tmp/restoretest-work/tflite-micro/tensorflow/lite/micro/tools/make/downloads/ruy -I/tmp/restoretest-work/tflite-micro/tensorflow/lite/micro/tools/make/downloads/kissfft -I../gen -I../app -DUSE_CONV_XQ -DTFLM_REG_CONV_2D='Register_CONV_2D_XQ()' -DUSE_DWCONV_XQ -DTFLM_REG_DEPTHWISE_CONV_2D='Register_DEPTHWISE_CONV_2D_XQ()' -MMD -MP -c ../gen/input_data.cc -o build/B1/input_data.o
-g++ -std=c++17 -O2 -Wall -Wextra -Wno-unused-parameter -DTF_LITE_STATIC_MEMORY -DARENA_KB=1713 -fno-exceptions -fno-rtti -fno-threadsafe-statics -I/tmp/restoretest-work/tflite-micro -I/tmp/restoretest-work/tflite-micro/tensorflow/lite/micro/tools/make/downloads/flatbuffers/include -I/tmp/restoretest-work/tflite-micro/tensorflow/lite/micro/tools/make/downloads/gemmlowp -I/tmp/restoretest-work/tflite-micro/tensorflow/lite/micro/tools/make/downloads/ruy -I/tmp/restoretest-work/tflite-micro/tensorflow/lite/micro/tools/make/downloads/kissfft -I../gen -I../app -DUSE_CONV_XQ -DTFLM_REG_CONV_2D='Register_CONV_2D_XQ()' -DUSE_DWCONV_XQ -DTFLM_REG_DEPTHWISE_CONV_2D='Register_DEPTHWISE_CONV_2D_XQ()' -MMD -MP -c ../gen/golden_data.cc -o build/B1/golden_data.o
-g++ build/B1/nn_main.o build/B1/prof.o build/B1/conv_xq.o build/B1/dwconv_xq.o build/B1/main_host.o build/B1/model_data.o build/B1/input_data.o build/B1/golden_data.o /tmp/restoretest-work/tflite-micro/gen/linux_x86_64_default_gcc/lib/libtensorflow-microlite.a -lm -o build/B1/nn_host
+make: Entering directory `/users/student/mr114/ccchuang26/ca-project/repo/tflm/host'
+g++ -std=c++17 -O2 -Wall -Wextra -Wno-unused-parameter -DTF_LITE_STATIC_MEMORY -DARENA_KB=1713 -fno-exceptions -fno-rtti -fno-threadsafe-statics -I/users/student/mr114//ccchuang26/ca-project/work/tflite-micro -I/users/student/mr114//ccchuang26/ca-project/work/tflite-micro/tensorflow/lite/micro/tools/make/downloads/flatbuffers/include -I/users/student/mr114//ccchuang26/ca-project/work/tflite-micro/tensorflow/lite/micro/tools/make/downloads/gemmlowp -I/users/student/mr114//ccchuang26/ca-project/work/tflite-micro/tensorflow/lite/micro/tools/make/downloads/ruy -I/users/student/mr114//ccchuang26/ca-project/work/tflite-micro/tensorflow/lite/micro/tools/make/downloads/kissfft -I../gen -I../app -DUSE_CONV_XQ -DTFLM_REG_CONV_2D='Register_CONV_2D_XQ()' -DUSE_DWCONV_XQ -DTFLM_REG_DEPTHWISE_CONV_2D='Register_DEPTHWISE_CONV_2D_XQ()' -MMD -MP -c ../app/nn_main.cc -o build/B1/nn_main.o
+g++ -std=c++17 -O2 -Wall -Wextra -Wno-unused-parameter -DTF_LITE_STATIC_MEMORY -DARENA_KB=1713 -fno-exceptions -fno-rtti -fno-threadsafe-statics -I/users/student/mr114//ccchuang26/ca-project/work/tflite-micro -I/users/student/mr114//ccchuang26/ca-project/work/tflite-micro/tensorflow/lite/micro/tools/make/downloads/flatbuffers/include -I/users/student/mr114//ccchuang26/ca-project/work/tflite-micro/tensorflow/lite/micro/tools/make/downloads/gemmlowp -I/users/student/mr114//ccchuang26/ca-project/work/tflite-micro/tensorflow/lite/micro/tools/make/downloads/ruy -I/users/student/mr114//ccchuang26/ca-project/work/tflite-micro/tensorflow/lite/micro/tools/make/downloads/kissfft -I../gen -I../app -DUSE_CONV_XQ -DTFLM_REG_CONV_2D='Register_CONV_2D_XQ()' -DUSE_DWCONV_XQ -DTFLM_REG_DEPTHWISE_CONV_2D='Register_DEPTHWISE_CONV_2D_XQ()' -MMD -MP -c ../app/conv_xq.cc -o build/B1/conv_xq.o
+g++ -std=c++17 -O2 -Wall -Wextra -Wno-unused-parameter -DTF_LITE_STATIC_MEMORY -DARENA_KB=1713 -fno-exceptions -fno-rtti -fno-threadsafe-statics -I/users/student/mr114//ccchuang26/ca-project/work/tflite-micro -I/users/student/mr114//ccchuang26/ca-project/work/tflite-micro/tensorflow/lite/micro/tools/make/downloads/flatbuffers/include -I/users/student/mr114//ccchuang26/ca-project/work/tflite-micro/tensorflow/lite/micro/tools/make/downloads/gemmlowp -I/users/student/mr114//ccchuang26/ca-project/work/tflite-micro/tensorflow/lite/micro/tools/make/downloads/ruy -I/users/student/mr114//ccchuang26/ca-project/work/tflite-micro/tensorflow/lite/micro/tools/make/downloads/kissfft -I../gen -I../app -DUSE_CONV_XQ -DTFLM_REG_CONV_2D='Register_CONV_2D_XQ()' -DUSE_DWCONV_XQ -DTFLM_REG_DEPTHWISE_CONV_2D='Register_DEPTHWISE_CONV_2D_XQ()' -MMD -MP -c ../app/dwconv_xq.cc -o build/B1/dwconv_xq.o
+g++ -std=c++17 -O2 -Wall -Wextra -Wno-unused-parameter -DTF_LITE_STATIC_MEMORY -DARENA_KB=1713 -fno-exceptions -fno-rtti -fno-threadsafe-statics -I/users/student/mr114//ccchuang26/ca-project/work/tflite-micro -I/users/student/mr114//ccchuang26/ca-project/work/tflite-micro/tensorflow/lite/micro/tools/make/downloads/flatbuffers/include -I/users/student/mr114//ccchuang26/ca-project/work/tflite-micro/tensorflow/lite/micro/tools/make/downloads/gemmlowp -I/users/student/mr114//ccchuang26/ca-project/work/tflite-micro/tensorflow/lite/micro/tools/make/downloads/ruy -I/users/student/mr114//ccchuang26/ca-project/work/tflite-micro/tensorflow/lite/micro/tools/make/downloads/kissfft -I../gen -I../app -DUSE_CONV_XQ -DTFLM_REG_CONV_2D='Register_CONV_2D_XQ()' -DUSE_DWCONV_XQ -DTFLM_REG_DEPTHWISE_CONV_2D='Register_DEPTHWISE_CONV_2D_XQ()' -MMD -MP -c ../gen/model_data.cc -o build/B1/model_data.o
+g++ -std=c++17 -O2 -Wall -Wextra -Wno-unused-parameter -DTF_LITE_STATIC_MEMORY -DARENA_KB=1713 -fno-exceptions -fno-rtti -fno-threadsafe-statics -I/users/student/mr114//ccchuang26/ca-project/work/tflite-micro -I/users/student/mr114//ccchuang26/ca-project/work/tflite-micro/tensorflow/lite/micro/tools/make/downloads/flatbuffers/include -I/users/student/mr114//ccchuang26/ca-project/work/tflite-micro/tensorflow/lite/micro/tools/make/downloads/gemmlowp -I/users/student/mr114//ccchuang26/ca-project/work/tflite-micro/tensorflow/lite/micro/tools/make/downloads/ruy -I/users/student/mr114//ccchuang26/ca-project/work/tflite-micro/tensorflow/lite/micro/tools/make/downloads/kissfft -I../gen -I../app -DUSE_CONV_XQ -DTFLM_REG_CONV_2D='Register_CONV_2D_XQ()' -DUSE_DWCONV_XQ -DTFLM_REG_DEPTHWISE_CONV_2D='Register_DEPTHWISE_CONV_2D_XQ()' -MMD -MP -c ../gen/input_data.cc -o build/B1/input_data.o
+g++ -std=c++17 -O2 -Wall -Wextra -Wno-unused-parameter -DTF_LITE_STATIC_MEMORY -DARENA_KB=1713 -fno-exceptions -fno-rtti -fno-threadsafe-statics -I/users/student/mr114//ccchuang26/ca-project/work/tflite-micro -I/users/student/mr114//ccchuang26/ca-project/work/tflite-micro/tensorflow/lite/micro/tools/make/downloads/flatbuffers/include -I/users/student/mr114//ccchuang26/ca-project/work/tflite-micro/tensorflow/lite/micro/tools/make/downloads/gemmlowp -I/users/student/mr114//ccchuang26/ca-project/work/tflite-micro/tensorflow/lite/micro/tools/make/downloads/ruy -I/users/student/mr114//ccchuang26/ca-project/work/tflite-micro/tensorflow/lite/micro/tools/make/downloads/kissfft -I../gen -I../app -DUSE_CONV_XQ -DTFLM_REG_CONV_2D='Register_CONV_2D_XQ()' -DUSE_DWCONV_XQ -DTFLM_REG_DEPTHWISE_CONV_2D='Register_DEPTHWISE_CONV_2D_XQ()' -MMD -MP -c ../gen/golden_data.cc -o build/B1/golden_data.o
+g++ build/B1/nn_main.o build/B1/prof.o build/B1/conv_xq.o build/B1/dwconv_xq.o build/B1/main_host.o build/B1/model_data.o build/B1/input_data.o build/B1/golden_data.o /users/student/mr114//ccchuang26/ca-project/work/tflite-micro/gen/linux_x86_64_default_gcc/lib/libtensorflow-microlite.a -lm -o build/B1/nn_host
 -> build/B1/nn_host
 --- nn_main: arena 1713 KiB ---
     輸入: image=grace_hopper.bmp norm=pm1
@@ -393,105 +390,105 @@ top-5 同序 5/5，同集合 5/5
 top-1 相同
 
 === 分段計數，單位 ns ===
-  AllocateTensors(含Prepare)        1181925
-  Invoke                          391425081
-    其中 kernel 合計              391419789  (99.9%)
-    框架 overhead                      5292  (0.0%)
-  合計                            392607006
+  AllocateTensors(含Prepare)       30974956
+  Invoke                          426885317
+    其中 kernel 合計              426880714  (99.9%)
+    框架 overhead                      4603  (0.0%)
+  合計                            457860273
 
 === 依 operator 彙總，單位 ns ===
   operator               次數         count   占Invoke
-  CONV_2D                  33     337028216    86.1%
-  DEPTHWISE_CONV_2D        16      49966965    12.7%
-  ADD                       9       2568815     0.6%
-  FULLY_CONNECTED           1       1512677     0.3%
-  AVERAGE_POOL_2D           1        132750     0.0%
-  QUANTIZE                  2        108484     0.0%
-  SOFTMAX                   1        101461     0.0%
-  RESHAPE                   1           421     0.0%
+  CONV_2D                  33     369285163    86.5%
+  DEPTHWISE_CONV_2D        16      53040427    12.4%
+  ADD                       9       2563338     0.6%
+  FULLY_CONNECTED           1       1646445     0.3%
+  AVERAGE_POOL_2D           1        134313     0.0%
+  QUANTIZE                  2        109507     0.0%
+  SOFTMAX                   1        101230     0.0%
+  RESHAPE                   1           291     0.0%
 
 === 每層（執行順序），單位 ns ===
    idx  operator                       count   占Invoke
-     0  QUANTIZE                     107933     0.0%
-     1  CONV_2D                    54989911    14.0%
-     2  DEPTHWISE_CONV_2D           5601022     1.4%
-     3  CONV_2D                     5970077     1.5%
-     4  CONV_2D                    22251351     5.6%
-     5  DEPTHWISE_CONV_2D           4086681     1.0%
-     6  CONV_2D                     6313152     1.6%
-     7  CONV_2D                    10791321     2.7%
-     8  DEPTHWISE_CONV_2D           6374978     1.6%
-     9  CONV_2D                     9068218     2.3%
-    10  ADD                          920933     0.2%
-    11  CONV_2D                    10765623     2.7%
-    12  DEPTHWISE_CONV_2D           3036185     0.7%
-    13  CONV_2D                     3717667     0.9%
-    14  CONV_2D                     6564396     1.6%
-    15  DEPTHWISE_CONV_2D           5582747     1.4%
-    16  CONV_2D                     5890516     1.5%
-    17  ADD                          387389     0.0%
-    18  CONV_2D                     6557332     1.6%
-    19  DEPTHWISE_CONV_2D            681302     0.1%
-    20  CONV_2D                     2942819     0.7%
-    21  CONV_2D                     6822071     1.7%
-    22  DEPTHWISE_CONV_2D           1492068     0.3%
-    23  CONV_2D                     5617834     1.4%
-    24  ADD                          190539     0.0%
-    25  CONV_2D                     6286031     1.6%
-    26  DEPTHWISE_CONV_2D           1482871     0.3%
-    27  CONV_2D                     5620179     1.4%
-    28  ADD                          191921     0.0%
-    29  CONV_2D                     6116703     1.5%
-    30  DEPTHWISE_CONV_2D           3285574     0.8%
-    31  CONV_2D                     7964480     2.0%
-    32  CONV_2D                    12582171     3.2%
-    33  DEPTHWISE_CONV_2D           4594969     1.1%
-    34  CONV_2D                    10936254     2.7%
-    35  ADD                          266883     0.0%
-    36  CONV_2D                    12576150     3.2%
-    37  DEPTHWISE_CONV_2D           4580632     1.1%
-    38  CONV_2D                    10924913     2.7%
-    39  ADD                          267754     0.0%
-    40  CONV_2D                    12569608     3.2%
-    41  DEPTHWISE_CONV_2D           1152329     0.2%
-    42  CONV_2D                     4744360     1.2%
-    43  CONV_2D                     8778112     2.2%
-    44  DEPTHWISE_CONV_2D           2324225     0.5%
-    45  CONV_2D                     8175828     2.0%
-    46  ADD                          114425     0.0%
-    47  CONV_2D                     8762563     2.2%
-    48  DEPTHWISE_CONV_2D           2325227     0.5%
-    49  CONV_2D                     7995789     2.0%
-    50  ADD                          114455     0.0%
-    51  CONV_2D                     8770738     2.2%
-    52  DEPTHWISE_CONV_2D           2340836     0.5%
-    53  CONV_2D                     8061383     2.0%
-    54  ADD                          114516     0.0%
-    55  CONV_2D                     8891736     2.2%
-    56  DEPTHWISE_CONV_2D           1025319     0.2%
-    57  CONV_2D                    13315061     3.4%
-    58  CONV_2D                    15693869     4.0%
-    59  AVERAGE_POOL_2D              132750     0.0%
-    60  RESHAPE                         421     0.0%
-    61  FULLY_CONNECTED             1512677     0.3%
-    62  SOFTMAX                      101461     0.0%
-    63  QUANTIZE                        551     0.0%
+     0  QUANTIZE                     108715     0.0%
+     1  CONV_2D                    54893339    12.8%
+     2  DEPTHWISE_CONV_2D           5879463     1.3%
+     3  CONV_2D                     6648017     1.5%
+     4  CONV_2D                    23644306     5.5%
+     5  DEPTHWISE_CONV_2D           4278814     1.0%
+     6  CONV_2D                     6928835     1.6%
+     7  CONV_2D                    11793599     2.7%
+     8  DEPTHWISE_CONV_2D           6519185     1.5%
+     9  CONV_2D                     9921801     2.3%
+    10  ADD                          920270     0.2%
+    11  CONV_2D                    11760808     2.7%
+    12  DEPTHWISE_CONV_2D           3359315     0.7%
+    13  CONV_2D                     4104145     0.9%
+    14  CONV_2D                     7404139     1.7%
+    15  DEPTHWISE_CONV_2D           6148167     1.4%
+    16  CONV_2D                     6662765     1.5%
+    17  ADD                          381046     0.0%
+    18  CONV_2D                     7412995     1.7%
+    19  DEPTHWISE_CONV_2D            708412     0.1%
+    20  CONV_2D                     3314180     0.7%
+    21  CONV_2D                     7147686     1.6%
+    22  DEPTHWISE_CONV_2D           1573358     0.3%
+    23  CONV_2D                     6480382     1.5%
+    24  ADD                          190638     0.0%
+    25  CONV_2D                     7035345     1.6%
+    26  DEPTHWISE_CONV_2D           1535927     0.3%
+    27  CONV_2D                     6456978     1.5%
+    28  ADD                          190458     0.0%
+    29  CONV_2D                     6876125     1.6%
+    30  DEPTHWISE_CONV_2D           3488417     0.8%
+    31  CONV_2D                     9080279     2.1%
+    32  CONV_2D                    13890111     3.2%
+    33  DEPTHWISE_CONV_2D           4911392     1.1%
+    34  CONV_2D                    12522310     2.9%
+    35  ADD                          270669     0.0%
+    36  CONV_2D                    13896963     3.2%
+    37  DEPTHWISE_CONV_2D           4921361     1.1%
+    38  CONV_2D                    12536396     2.9%
+    39  ADD                          266721     0.0%
+    40  CONV_2D                    13910659     3.2%
+    41  DEPTHWISE_CONV_2D           1235743     0.2%
+    42  CONV_2D                     5387207     1.2%
+    43  CONV_2D                     9678464     2.2%
+    44  DEPTHWISE_CONV_2D           2482817     0.5%
+    45  CONV_2D                     9351679     2.1%
+    46  ADD                          114676     0.0%
+    47  CONV_2D                     9705705     2.2%
+    48  DEPTHWISE_CONV_2D           2491554     0.5%
+    49  CONV_2D                     9347892     2.1%
+    50  ADD                          114435     0.0%
+    51  CONV_2D                     9684715     2.2%
+    52  DEPTHWISE_CONV_2D           2470515     0.5%
+    53  CONV_2D                     9209241     2.1%
+    54  ADD                          114425     0.0%
+    55  CONV_2D                     9808679     2.2%
+    56  DEPTHWISE_CONV_2D           1035987     0.2%
+    57  CONV_2D                    15358251     3.5%
+    58  CONV_2D                    17431167     4.0%
+    59  AVERAGE_POOL_2D              134313     0.0%
+    60  RESHAPE                         291     0.0%
+    61  FULLY_CONNECTED             1646445     0.3%
+    62  SOFTMAX                      101230     0.0%
+    63  QUANTIZE                        792     0.0%
 
 BITEXACT  1000 個輸出全部位元一致
 輸出已存到 tflm_out.bin (1000 bytes)
 
 == HOST BITEXACT ==
-make: Leaving directory `/tmp/restoretest/tflm/host'
+make: Leaving directory `/users/student/mr114/ccchuang26/ca-project/repo/tflm/host'
 
 === (4) B1 on RV64/Spike ===
-make: Entering directory `/tmp/restoretest/tflm/bare'
-/users/student/mr114//ccchuang26/ca-project/riscv-medany/bin/riscv64-unknown-elf-g++ -march=rv64imc_zicsr -mabi=lp64 -mcmodel=medany -std=c++17 -O2 -Wall -Wextra -Wno-unused-parameter -fno-exceptions -fno-rtti -fno-threadsafe-statics -fno-use-cxa-atexit -fomit-frame-pointer -funsigned-char -fno-delete-null-pointer-checks -DTF_LITE_STATIC_MEMORY -DTFLM_REMOVE_VIRTUAL_DELETE -DTF_LITE_MCU_DEBUG_LOG -DTF_LITE_USE_GLOBAL_CMATH_FUNCTIONS -DTF_LITE_USE_GLOBAL_MIN -DTF_LITE_USE_GLOBAL_MAX -DARENA_KB=1713 -I/tmp/restoretest-work/tflite-micro -I/tmp/restoretest-work/tflite-micro/tensorflow/lite/micro/tools/make/downloads/flatbuffers/include -I/tmp/restoretest-work/tflite-micro/tensorflow/lite/micro/tools/make/downloads -I/tmp/restoretest-work/tflite-micro/tensorflow/lite/micro/tools/make/downloads/eyalroz_printf/src -I../gen -I../app -DUSE_CONV_XQ -DTFLM_REG_CONV_2D='Register_CONV_2D_XQ()' -DUSE_DWCONV_XQ -DTFLM_REG_DEPTHWISE_CONV_2D='Register_DEPTHWISE_CONV_2D_XQ()' -MMD -MP -c ../app/nn_main.cc -o build/B1/nn_main.o
-/users/student/mr114//ccchuang26/ca-project/riscv-medany/bin/riscv64-unknown-elf-g++ -march=rv64imc_zicsr -mabi=lp64 -mcmodel=medany -std=c++17 -O2 -Wall -Wextra -Wno-unused-parameter -fno-exceptions -fno-rtti -fno-threadsafe-statics -fno-use-cxa-atexit -fomit-frame-pointer -funsigned-char -fno-delete-null-pointer-checks -DTF_LITE_STATIC_MEMORY -DTFLM_REMOVE_VIRTUAL_DELETE -DTF_LITE_MCU_DEBUG_LOG -DTF_LITE_USE_GLOBAL_CMATH_FUNCTIONS -DTF_LITE_USE_GLOBAL_MIN -DTF_LITE_USE_GLOBAL_MAX -DARENA_KB=1713 -I/tmp/restoretest-work/tflite-micro -I/tmp/restoretest-work/tflite-micro/tensorflow/lite/micro/tools/make/downloads/flatbuffers/include -I/tmp/restoretest-work/tflite-micro/tensorflow/lite/micro/tools/make/downloads -I/tmp/restoretest-work/tflite-micro/tensorflow/lite/micro/tools/make/downloads/eyalroz_printf/src -I../gen -I../app -DUSE_CONV_XQ -DTFLM_REG_CONV_2D='Register_CONV_2D_XQ()' -DUSE_DWCONV_XQ -DTFLM_REG_DEPTHWISE_CONV_2D='Register_DEPTHWISE_CONV_2D_XQ()' -MMD -MP -c ../gen/input_data.cc -o build/B1/input_data.o
-/users/student/mr114//ccchuang26/ca-project/riscv-medany/bin/riscv64-unknown-elf-g++ -march=rv64imc_zicsr -mabi=lp64 -mcmodel=medany -std=c++17 -O2 -Wall -Wextra -Wno-unused-parameter -fno-exceptions -fno-rtti -fno-threadsafe-statics -fno-use-cxa-atexit -fomit-frame-pointer -funsigned-char -fno-delete-null-pointer-checks -DTF_LITE_STATIC_MEMORY -DTFLM_REMOVE_VIRTUAL_DELETE -DTF_LITE_MCU_DEBUG_LOG -DTF_LITE_USE_GLOBAL_CMATH_FUNCTIONS -DTF_LITE_USE_GLOBAL_MIN -DTF_LITE_USE_GLOBAL_MAX -DARENA_KB=1713 -I/tmp/restoretest-work/tflite-micro -I/tmp/restoretest-work/tflite-micro/tensorflow/lite/micro/tools/make/downloads/flatbuffers/include -I/tmp/restoretest-work/tflite-micro/tensorflow/lite/micro/tools/make/downloads -I/tmp/restoretest-work/tflite-micro/tensorflow/lite/micro/tools/make/downloads/eyalroz_printf/src -I../gen -I../app -DUSE_CONV_XQ -DTFLM_REG_CONV_2D='Register_CONV_2D_XQ()' -DUSE_DWCONV_XQ -DTFLM_REG_DEPTHWISE_CONV_2D='Register_DEPTHWISE_CONV_2D_XQ()' -MMD -MP -c ../gen/golden_data.cc -o build/B1/golden_data.o
-/users/student/mr114//ccchuang26/ca-project/riscv-medany/bin/riscv64-unknown-elf-g++ -march=rv64imc_zicsr -mabi=lp64 -mcmodel=medany -nostdlib -nostartfiles -mno-relax -T link.ld -Wl,--defsym=LOAD_BASE=0x80000000 -Wl,--no-warn-rwx-segments build/B1/nn_main.o build/B1/prof.o build/B1/conv_xq.o build/B1/dwconv_xq.o build/B1/main_bare.o build/B1/syscalls.o build/B1/libc_min.o build/B1/model_data.o build/B1/input_data.o build/B1/golden_data.o /tmp/restoretest-work/tflite-micro/gen/riscv64_generic_riscv64_default_gcc/lib/libtensorflow-microlite.a -lgcc -o build/B1/nn_bare
+make: Entering directory `/users/student/mr114/ccchuang26/ca-project/repo/tflm/bare'
+/users/student/mr114//ccchuang26/ca-project/riscv-medany/bin/riscv64-unknown-elf-g++ -march=rv64imc_zicsr -mabi=lp64 -mcmodel=medany -std=c++17 -O2 -Wall -Wextra -Wno-unused-parameter -fno-exceptions -fno-rtti -fno-threadsafe-statics -fno-use-cxa-atexit -fomit-frame-pointer -funsigned-char -fno-delete-null-pointer-checks -DTF_LITE_STATIC_MEMORY -DTFLM_REMOVE_VIRTUAL_DELETE -DTF_LITE_MCU_DEBUG_LOG -DTF_LITE_USE_GLOBAL_CMATH_FUNCTIONS -DTF_LITE_USE_GLOBAL_MIN -DTF_LITE_USE_GLOBAL_MAX -DARENA_KB=1713 -I/users/student/mr114//ccchuang26/ca-project/work/tflite-micro -I/users/student/mr114//ccchuang26/ca-project/work/tflite-micro/tensorflow/lite/micro/tools/make/downloads/flatbuffers/include -I/users/student/mr114//ccchuang26/ca-project/work/tflite-micro/tensorflow/lite/micro/tools/make/downloads -I/users/student/mr114//ccchuang26/ca-project/work/tflite-micro/tensorflow/lite/micro/tools/make/downloads/eyalroz_printf/src -I../gen -I../app -DUSE_CONV_XQ -DTFLM_REG_CONV_2D='Register_CONV_2D_XQ()' -DUSE_DWCONV_XQ -DTFLM_REG_DEPTHWISE_CONV_2D='Register_DEPTHWISE_CONV_2D_XQ()' -MMD -MP -c ../app/nn_main.cc -o build/B1/nn_main.o
+/users/student/mr114//ccchuang26/ca-project/riscv-medany/bin/riscv64-unknown-elf-g++ -march=rv64imc_zicsr -mabi=lp64 -mcmodel=medany -std=c++17 -O2 -Wall -Wextra -Wno-unused-parameter -fno-exceptions -fno-rtti -fno-threadsafe-statics -fno-use-cxa-atexit -fomit-frame-pointer -funsigned-char -fno-delete-null-pointer-checks -DTF_LITE_STATIC_MEMORY -DTFLM_REMOVE_VIRTUAL_DELETE -DTF_LITE_MCU_DEBUG_LOG -DTF_LITE_USE_GLOBAL_CMATH_FUNCTIONS -DTF_LITE_USE_GLOBAL_MIN -DTF_LITE_USE_GLOBAL_MAX -DARENA_KB=1713 -I/users/student/mr114//ccchuang26/ca-project/work/tflite-micro -I/users/student/mr114//ccchuang26/ca-project/work/tflite-micro/tensorflow/lite/micro/tools/make/downloads/flatbuffers/include -I/users/student/mr114//ccchuang26/ca-project/work/tflite-micro/tensorflow/lite/micro/tools/make/downloads -I/users/student/mr114//ccchuang26/ca-project/work/tflite-micro/tensorflow/lite/micro/tools/make/downloads/eyalroz_printf/src -I../gen -I../app -DUSE_CONV_XQ -DTFLM_REG_CONV_2D='Register_CONV_2D_XQ()' -DUSE_DWCONV_XQ -DTFLM_REG_DEPTHWISE_CONV_2D='Register_DEPTHWISE_CONV_2D_XQ()' -MMD -MP -c ../gen/input_data.cc -o build/B1/input_data.o
+/users/student/mr114//ccchuang26/ca-project/riscv-medany/bin/riscv64-unknown-elf-g++ -march=rv64imc_zicsr -mabi=lp64 -mcmodel=medany -std=c++17 -O2 -Wall -Wextra -Wno-unused-parameter -fno-exceptions -fno-rtti -fno-threadsafe-statics -fno-use-cxa-atexit -fomit-frame-pointer -funsigned-char -fno-delete-null-pointer-checks -DTF_LITE_STATIC_MEMORY -DTFLM_REMOVE_VIRTUAL_DELETE -DTF_LITE_MCU_DEBUG_LOG -DTF_LITE_USE_GLOBAL_CMATH_FUNCTIONS -DTF_LITE_USE_GLOBAL_MIN -DTF_LITE_USE_GLOBAL_MAX -DARENA_KB=1713 -I/users/student/mr114//ccchuang26/ca-project/work/tflite-micro -I/users/student/mr114//ccchuang26/ca-project/work/tflite-micro/tensorflow/lite/micro/tools/make/downloads/flatbuffers/include -I/users/student/mr114//ccchuang26/ca-project/work/tflite-micro/tensorflow/lite/micro/tools/make/downloads -I/users/student/mr114//ccchuang26/ca-project/work/tflite-micro/tensorflow/lite/micro/tools/make/downloads/eyalroz_printf/src -I../gen -I../app -DUSE_CONV_XQ -DTFLM_REG_CONV_2D='Register_CONV_2D_XQ()' -DUSE_DWCONV_XQ -DTFLM_REG_DEPTHWISE_CONV_2D='Register_DEPTHWISE_CONV_2D_XQ()' -MMD -MP -c ../gen/golden_data.cc -o build/B1/golden_data.o
+/users/student/mr114//ccchuang26/ca-project/riscv-medany/bin/riscv64-unknown-elf-g++ -march=rv64imc_zicsr -mabi=lp64 -mcmodel=medany -nostdlib -nostartfiles -mno-relax -T link.ld -Wl,--defsym=LOAD_BASE=0x80000000 -Wl,--no-warn-rwx-segments build/B1/nn_main.o build/B1/prof.o build/B1/conv_xq.o build/B1/dwconv_xq.o build/B1/main_bare.o build/B1/syscalls.o build/B1/libc_min.o build/B1/model_data.o build/B1/input_data.o build/B1/golden_data.o /users/student/mr114//ccchuang26/ca-project/work/tflite-micro/gen/riscv64_generic_riscv64_default_gcc/lib/libtensorflow-microlite.a -lgcc -o build/B1/nn_bare
 -> build/B1/nn_bare
    text	   data	    bss	    dec	    hex	filename
-5725628	     32	1769504	7495164	 725dfc	build/B1/nn_bare
+5725308	     32	1757216	7482556	 722cbc	build/B1/nn_bare
 spike --isa=rv64imc_zicsr -m64 build/B1/nn_bare   （可能要跑幾分鐘）
 --- nn_main: arena 1713 KiB ---
     輸入: image=grace_hopper.bmp norm=pm1
@@ -508,18 +505,18 @@ top-5 同序 5/5，同集合 5/5
 top-1 相同
 
 === 分段計數，單位 instret ===
-  AllocateTensors(含Prepare)       15058298
-  Invoke                         3682217855
-    其中 kernel 合計             3682213382  (99.9%)
+  AllocateTensors(含Prepare)       15057926
+  Invoke                         3996584211
+    其中 kernel 合計             3996579738  (99.9%)
     框架 overhead                      4473  (0.0%)
-  合計                           3697276153
+  合計                           4011642137
 
 === 依 operator 彙總，單位 instret ===
   operator               次數         count   占Invoke
-  CONV_2D                  33    3194627520    86.7%
-  DEPTHWISE_CONV_2D        16     448408712    12.1%
+  CONV_2D                  33    3492366954    87.3%
+  DEPTHWISE_CONV_2D        16     465035634    11.6%
   ADD                       9      25140928     0.6%
-  FULLY_CONNECTED           1      11581091     0.3%
+  FULLY_CONNECTED           1      11581091     0.2%
   AVERAGE_POOL_2D           1       1160906     0.0%
   QUANTIZE                  2        909599     0.0%
   SOFTMAX                   1        383585     0.0%
@@ -528,86 +525,86 @@ top-1 相同
 === 每層（執行順序），單位 instret ===
    idx  operator                       count   占Invoke
      0  QUANTIZE                     903387     0.0%
-     1  CONV_2D                   521019888    14.1%
-     2  DEPTHWISE_CONV_2D          46632858     1.2%
-     3  CONV_2D                    59672439     1.6%
-     4  CONV_2D                   221958764     6.0%
-     5  DEPTHWISE_CONV_2D          34620757     0.9%
-     6  CONV_2D                    56059639     1.5%
-     7  CONV_2D                   108487048     2.9%
-     8  DEPTHWISE_CONV_2D          53612062     1.4%
-     9  CONV_2D                    81354532     2.2%
+     1  CONV_2D                   521019888    13.0%
+     2  DEPTHWISE_CONV_2D          48715202     1.2%
+     3  CONV_2D                    64713500     1.6%
+     4  CONV_2D                   232815505     5.8%
+     5  DEPTHWISE_CONV_2D          36176230     0.9%
+     6  CONV_2D                    62755268     1.5%
+     7  CONV_2D                   116155541     2.9%
+     8  DEPTHWISE_CONV_2D          55861286     1.3%
+     9  CONV_2D                    91658225     2.2%
     10  ADD                         9006720     0.2%
-    11  CONV_2D                   108495350     2.9%
-    12  DEPTHWISE_CONV_2D          26548183     0.7%
-    13  CONV_2D                    33900274     0.9%
-    14  CONV_2D                    66297102     1.8%
-    15  DEPTHWISE_CONV_2D          50561160     1.3%
-    16  CONV_2D                    54988370     1.4%
-    17  ADD                         3749553     0.1%
-    18  CONV_2D                    66297280     1.8%
-    19  DEPTHWISE_CONV_2D           5939419     0.1%
-    20  CONV_2D                    27548047     0.7%
-    21  CONV_2D                    59622341     1.6%
-    22  DEPTHWISE_CONV_2D          13180345     0.3%
-    23  CONV_2D                    53966834     1.4%
+    11  CONV_2D                   116163843     2.9%
+    12  DEPTHWISE_CONV_2D          28798743     0.7%
+    13  CONV_2D                    38174931     0.9%
+    14  CONV_2D                    72467759     1.8%
+    15  DEPTHWISE_CONV_2D          53751420     1.3%
+    16  CONV_2D                    62258227     1.5%
+    17  ADD                         3749553     0.0%
+    18  CONV_2D                    72467937     1.8%
+    19  DEPTHWISE_CONV_2D           6142042     0.1%
+    20  CONV_2D                    31124498     0.7%
+    21  CONV_2D                    66333192     1.6%
+    22  DEPTHWISE_CONV_2D          13521173     0.3%
+    23  CONV_2D                    61229685     1.5%
     24  ADD                         1876607     0.0%
-    25  CONV_2D                    59622356     1.6%
-    26  DEPTHWISE_CONV_2D          13180304     0.3%
-    27  CONV_2D                    53967095     1.4%
+    25  CONV_2D                    66333207     1.6%
+    26  DEPTHWISE_CONV_2D          13521132     0.3%
+    27  CONV_2D                    61229946     1.5%
     28  ADD                         1876737     0.0%
-    29  CONV_2D                    59622968     1.6%
-    30  DEPTHWISE_CONV_2D          30663747     0.8%
-    31  CONV_2D                    75550944     2.0%
-    32  CONV_2D                   113058213     3.0%
-    33  DEPTHWISE_CONV_2D          42925185     1.1%
-    34  CONV_2D                   105140578     2.8%
+    29  CONV_2D                    66333819     1.6%
+    30  DEPTHWISE_CONV_2D          31701475     0.7%
+    31  CONV_2D                    85718755     2.1%
+    32  CONV_2D                   126581992     3.1%
+    33  DEPTHWISE_CONV_2D          44377825     1.1%
+    34  CONV_2D                   119437157     2.9%
     35  ADD                         2626003     0.0%
-    36  CONV_2D                   113058214     3.0%
-    37  DEPTHWISE_CONV_2D          42924904     1.1%
-    38  CONV_2D                   105140444     2.8%
+    36  CONV_2D                   126581993     3.1%
+    37  DEPTHWISE_CONV_2D          44377544     1.1%
+    38  CONV_2D                   119437023     2.9%
     39  ADD                         2625856     0.0%
-    40  CONV_2D                   113058326     3.0%
-    41  DEPTHWISE_CONV_2D          10820231     0.2%
-    42  CONV_2D                    45447929     1.2%
-    43  CONV_2D                    80826576     2.1%
-    44  DEPTHWISE_CONV_2D          22508367     0.6%
-    45  CONV_2D                    77427504     2.1%
+    40  CONV_2D                   126582105     3.1%
+    41  DEPTHWISE_CONV_2D          11094253     0.2%
+    42  CONV_2D                    51186739     1.2%
+    43  CONV_2D                    90375626     2.2%
+    44  DEPTHWISE_CONV_2D          22547433     0.5%
+    45  CONV_2D                    87313514     2.1%
     46  ADD                         1126421     0.0%
-    47  CONV_2D                    80826539     2.1%
-    48  DEPTHWISE_CONV_2D          22508427     0.6%
-    49  CONV_2D                    77427375     2.1%
+    47  CONV_2D                    90375589     2.2%
+    48  DEPTHWISE_CONV_2D          22547493     0.5%
+    49  CONV_2D                    87313385     2.1%
     50  ADD                         1126362     0.0%
-    51  CONV_2D                    80826530     2.1%
-    52  DEPTHWISE_CONV_2D          22508340     0.6%
-    53  CONV_2D                    77427616     2.1%
+    51  CONV_2D                    90375580     2.2%
+    52  DEPTHWISE_CONV_2D          22547406     0.5%
+    53  CONV_2D                    87313626     2.1%
     54  ADD                         1126669     0.0%
-    55  CONV_2D                    80826555     2.1%
-    56  DEPTHWISE_CONV_2D           9274423     0.2%
-    57  CONV_2D                   129044033     3.5%
-    58  CONV_2D                   146659817     3.9%
+    55  CONV_2D                    90375605     2.2%
+    56  DEPTHWISE_CONV_2D           9354977     0.2%
+    57  CONV_2D                   145520635     3.6%
+    58  CONV_2D                   164642659     4.1%
     59  AVERAGE_POOL_2D             1160906     0.0%
     60  RESHAPE                        1041     0.0%
-    61  FULLY_CONNECTED            11581091     0.3%
+    61  FULLY_CONNECTED            11581091     0.2%
     62  SOFTMAX                      383585     0.0%
     63  QUANTIZE                       6212     0.0%
 
 BITEXACT  1000 個輸出全部位元一致
 --- spike 離開碼 0 ---
 BITEXACT：bare-metal 與 x86 位元完全相同
-make: Leaving directory `/tmp/restoretest/tflm/bare'
+make: Leaving directory `/users/student/mr114/ccchuang26/ca-project/repo/tflm/bare'
 
 === (4) X1 on x86：略過（host 無法建置）===
 
 === (4) X1 on RV64/Spike ===
-make: Entering directory `/tmp/restoretest/tflm/bare'
-/users/student/mr114//ccchuang26/ca-project/riscv-medany/bin/riscv64-unknown-elf-g++ -march=rv64imc_zicsr -mabi=lp64 -mcmodel=medany -std=c++17 -O2 -Wall -Wextra -Wno-unused-parameter -fno-exceptions -fno-rtti -fno-threadsafe-statics -fno-use-cxa-atexit -fomit-frame-pointer -funsigned-char -fno-delete-null-pointer-checks -DTF_LITE_STATIC_MEMORY -DTFLM_REMOVE_VIRTUAL_DELETE -DTF_LITE_MCU_DEBUG_LOG -DTF_LITE_USE_GLOBAL_CMATH_FUNCTIONS -DTF_LITE_USE_GLOBAL_MIN -DTF_LITE_USE_GLOBAL_MAX -DARENA_KB=1713 -I/tmp/restoretest-work/tflite-micro -I/tmp/restoretest-work/tflite-micro/tensorflow/lite/micro/tools/make/downloads/flatbuffers/include -I/tmp/restoretest-work/tflite-micro/tensorflow/lite/micro/tools/make/downloads -I/tmp/restoretest-work/tflite-micro/tensorflow/lite/micro/tools/make/downloads/eyalroz_printf/src -I../gen -I../app -DUSE_CONV_XQ -DTFLM_REG_CONV_2D='Register_CONV_2D_XQ()' -DUSE_DWCONV_XQ -DTFLM_REG_DEPTHWISE_CONV_2D='Register_DEPTHWISE_CONV_2D_XQ()' -DUSE_XQMAC8 -MMD -MP -c ../app/nn_main.cc -o build/X1/nn_main.o
-/users/student/mr114//ccchuang26/ca-project/riscv-medany/bin/riscv64-unknown-elf-g++ -march=rv64imc_zicsr -mabi=lp64 -mcmodel=medany -std=c++17 -O2 -Wall -Wextra -Wno-unused-parameter -fno-exceptions -fno-rtti -fno-threadsafe-statics -fno-use-cxa-atexit -fomit-frame-pointer -funsigned-char -fno-delete-null-pointer-checks -DTF_LITE_STATIC_MEMORY -DTFLM_REMOVE_VIRTUAL_DELETE -DTF_LITE_MCU_DEBUG_LOG -DTF_LITE_USE_GLOBAL_CMATH_FUNCTIONS -DTF_LITE_USE_GLOBAL_MIN -DTF_LITE_USE_GLOBAL_MAX -DARENA_KB=1713 -I/tmp/restoretest-work/tflite-micro -I/tmp/restoretest-work/tflite-micro/tensorflow/lite/micro/tools/make/downloads/flatbuffers/include -I/tmp/restoretest-work/tflite-micro/tensorflow/lite/micro/tools/make/downloads -I/tmp/restoretest-work/tflite-micro/tensorflow/lite/micro/tools/make/downloads/eyalroz_printf/src -I../gen -I../app -DUSE_CONV_XQ -DTFLM_REG_CONV_2D='Register_CONV_2D_XQ()' -DUSE_DWCONV_XQ -DTFLM_REG_DEPTHWISE_CONV_2D='Register_DEPTHWISE_CONV_2D_XQ()' -DUSE_XQMAC8 -MMD -MP -c ../gen/input_data.cc -o build/X1/input_data.o
-/users/student/mr114//ccchuang26/ca-project/riscv-medany/bin/riscv64-unknown-elf-g++ -march=rv64imc_zicsr -mabi=lp64 -mcmodel=medany -std=c++17 -O2 -Wall -Wextra -Wno-unused-parameter -fno-exceptions -fno-rtti -fno-threadsafe-statics -fno-use-cxa-atexit -fomit-frame-pointer -funsigned-char -fno-delete-null-pointer-checks -DTF_LITE_STATIC_MEMORY -DTFLM_REMOVE_VIRTUAL_DELETE -DTF_LITE_MCU_DEBUG_LOG -DTF_LITE_USE_GLOBAL_CMATH_FUNCTIONS -DTF_LITE_USE_GLOBAL_MIN -DTF_LITE_USE_GLOBAL_MAX -DARENA_KB=1713 -I/tmp/restoretest-work/tflite-micro -I/tmp/restoretest-work/tflite-micro/tensorflow/lite/micro/tools/make/downloads/flatbuffers/include -I/tmp/restoretest-work/tflite-micro/tensorflow/lite/micro/tools/make/downloads -I/tmp/restoretest-work/tflite-micro/tensorflow/lite/micro/tools/make/downloads/eyalroz_printf/src -I../gen -I../app -DUSE_CONV_XQ -DTFLM_REG_CONV_2D='Register_CONV_2D_XQ()' -DUSE_DWCONV_XQ -DTFLM_REG_DEPTHWISE_CONV_2D='Register_DEPTHWISE_CONV_2D_XQ()' -DUSE_XQMAC8 -MMD -MP -c ../gen/golden_data.cc -o build/X1/golden_data.o
-/users/student/mr114//ccchuang26/ca-project/riscv-medany/bin/riscv64-unknown-elf-g++ -march=rv64imc_zicsr -mabi=lp64 -mcmodel=medany -nostdlib -nostartfiles -mno-relax -T link.ld -Wl,--defsym=LOAD_BASE=0x80000000 -Wl,--no-warn-rwx-segments build/X1/nn_main.o build/X1/prof.o build/X1/conv_xq.o build/X1/dwconv_xq.o build/X1/main_bare.o build/X1/syscalls.o build/X1/libc_min.o build/X1/model_data.o build/X1/input_data.o build/X1/golden_data.o /tmp/restoretest-work/tflite-micro/gen/riscv64_generic_riscv64_default_gcc/lib/libtensorflow-microlite.a -lgcc -o build/X1/nn_bare
+make: Entering directory `/users/student/mr114/ccchuang26/ca-project/repo/tflm/bare'
+/users/student/mr114//ccchuang26/ca-project/riscv-medany/bin/riscv64-unknown-elf-g++ -march=rv64imc_zicsr -mabi=lp64 -mcmodel=medany -std=c++17 -O2 -Wall -Wextra -Wno-unused-parameter -fno-exceptions -fno-rtti -fno-threadsafe-statics -fno-use-cxa-atexit -fomit-frame-pointer -funsigned-char -fno-delete-null-pointer-checks -DTF_LITE_STATIC_MEMORY -DTFLM_REMOVE_VIRTUAL_DELETE -DTF_LITE_MCU_DEBUG_LOG -DTF_LITE_USE_GLOBAL_CMATH_FUNCTIONS -DTF_LITE_USE_GLOBAL_MIN -DTF_LITE_USE_GLOBAL_MAX -DARENA_KB=1713 -I/users/student/mr114//ccchuang26/ca-project/work/tflite-micro -I/users/student/mr114//ccchuang26/ca-project/work/tflite-micro/tensorflow/lite/micro/tools/make/downloads/flatbuffers/include -I/users/student/mr114//ccchuang26/ca-project/work/tflite-micro/tensorflow/lite/micro/tools/make/downloads -I/users/student/mr114//ccchuang26/ca-project/work/tflite-micro/tensorflow/lite/micro/tools/make/downloads/eyalroz_printf/src -I../gen -I../app -DUSE_CONV_XQ -DTFLM_REG_CONV_2D='Register_CONV_2D_XQ()' -DUSE_DWCONV_XQ -DTFLM_REG_DEPTHWISE_CONV_2D='Register_DEPTHWISE_CONV_2D_XQ()' -DUSE_XQMAC8 -MMD -MP -c ../app/nn_main.cc -o build/X1/nn_main.o
+/users/student/mr114//ccchuang26/ca-project/riscv-medany/bin/riscv64-unknown-elf-g++ -march=rv64imc_zicsr -mabi=lp64 -mcmodel=medany -std=c++17 -O2 -Wall -Wextra -Wno-unused-parameter -fno-exceptions -fno-rtti -fno-threadsafe-statics -fno-use-cxa-atexit -fomit-frame-pointer -funsigned-char -fno-delete-null-pointer-checks -DTF_LITE_STATIC_MEMORY -DTFLM_REMOVE_VIRTUAL_DELETE -DTF_LITE_MCU_DEBUG_LOG -DTF_LITE_USE_GLOBAL_CMATH_FUNCTIONS -DTF_LITE_USE_GLOBAL_MIN -DTF_LITE_USE_GLOBAL_MAX -DARENA_KB=1713 -I/users/student/mr114//ccchuang26/ca-project/work/tflite-micro -I/users/student/mr114//ccchuang26/ca-project/work/tflite-micro/tensorflow/lite/micro/tools/make/downloads/flatbuffers/include -I/users/student/mr114//ccchuang26/ca-project/work/tflite-micro/tensorflow/lite/micro/tools/make/downloads -I/users/student/mr114//ccchuang26/ca-project/work/tflite-micro/tensorflow/lite/micro/tools/make/downloads/eyalroz_printf/src -I../gen -I../app -DUSE_CONV_XQ -DTFLM_REG_CONV_2D='Register_CONV_2D_XQ()' -DUSE_DWCONV_XQ -DTFLM_REG_DEPTHWISE_CONV_2D='Register_DEPTHWISE_CONV_2D_XQ()' -DUSE_XQMAC8 -MMD -MP -c ../gen/input_data.cc -o build/X1/input_data.o
+/users/student/mr114//ccchuang26/ca-project/riscv-medany/bin/riscv64-unknown-elf-g++ -march=rv64imc_zicsr -mabi=lp64 -mcmodel=medany -std=c++17 -O2 -Wall -Wextra -Wno-unused-parameter -fno-exceptions -fno-rtti -fno-threadsafe-statics -fno-use-cxa-atexit -fomit-frame-pointer -funsigned-char -fno-delete-null-pointer-checks -DTF_LITE_STATIC_MEMORY -DTFLM_REMOVE_VIRTUAL_DELETE -DTF_LITE_MCU_DEBUG_LOG -DTF_LITE_USE_GLOBAL_CMATH_FUNCTIONS -DTF_LITE_USE_GLOBAL_MIN -DTF_LITE_USE_GLOBAL_MAX -DARENA_KB=1713 -I/users/student/mr114//ccchuang26/ca-project/work/tflite-micro -I/users/student/mr114//ccchuang26/ca-project/work/tflite-micro/tensorflow/lite/micro/tools/make/downloads/flatbuffers/include -I/users/student/mr114//ccchuang26/ca-project/work/tflite-micro/tensorflow/lite/micro/tools/make/downloads -I/users/student/mr114//ccchuang26/ca-project/work/tflite-micro/tensorflow/lite/micro/tools/make/downloads/eyalroz_printf/src -I../gen -I../app -DUSE_CONV_XQ -DTFLM_REG_CONV_2D='Register_CONV_2D_XQ()' -DUSE_DWCONV_XQ -DTFLM_REG_DEPTHWISE_CONV_2D='Register_DEPTHWISE_CONV_2D_XQ()' -DUSE_XQMAC8 -MMD -MP -c ../gen/golden_data.cc -o build/X1/golden_data.o
+/users/student/mr114//ccchuang26/ca-project/riscv-medany/bin/riscv64-unknown-elf-g++ -march=rv64imc_zicsr -mabi=lp64 -mcmodel=medany -nostdlib -nostartfiles -mno-relax -T link.ld -Wl,--defsym=LOAD_BASE=0x80000000 -Wl,--no-warn-rwx-segments build/X1/nn_main.o build/X1/prof.o build/X1/conv_xq.o build/X1/dwconv_xq.o build/X1/main_bare.o build/X1/syscalls.o build/X1/libc_min.o build/X1/model_data.o build/X1/input_data.o build/X1/golden_data.o /users/student/mr114//ccchuang26/ca-project/work/tflite-micro/gen/riscv64_generic_riscv64_default_gcc/lib/libtensorflow-microlite.a -lgcc -o build/X1/nn_bare
 -> build/X1/nn_bare
    text	   data	    bss	    dec	    hex	filename
-5725824	     32	2179104	7904960	 789ec0	build/X1/nn_bare
+5725474	     32	2166816	7892322	 786d62	build/X1/nn_bare
 spike --isa=rv64imc_zicsr -m64 build/X1/nn_bare   （可能要跑幾分鐘）
 --- nn_main: arena 1713 KiB ---
     輸入: image=grace_hopper.bmp norm=pm1
@@ -624,18 +621,18 @@ top-5 同序 5/5，同集合 5/5
 top-1 相同
 
 === 分段計數，單位 instret ===
-  AllocateTensors(含Prepare)       15058298
-  Invoke                         1590059459
-    其中 kernel 合計             1590054986  (99.9%)
+  AllocateTensors(含Prepare)       15057926
+  Invoke                         1709561797
+    其中 kernel 合計             1709557324  (99.9%)
     框架 overhead                      4473  (0.0%)
-  合計                           1605117757
+  合計                           1724619723
 
 === 依 operator 彙總，單位 instret ===
   operator               次數         count   占Invoke
-  CONV_2D                  33    1102469124    69.3%
-  DEPTHWISE_CONV_2D        16     448408712    28.2%
-  ADD                       9      25140928     1.5%
-  FULLY_CONNECTED           1      11581091     0.7%
+  CONV_2D                  33    1205344540    70.5%
+  DEPTHWISE_CONV_2D        16     465035634    27.2%
+  ADD                       9      25140928     1.4%
+  FULLY_CONNECTED           1      11581091     0.6%
   AVERAGE_POOL_2D           1       1160906     0.0%
   QUANTIZE                  2        909599     0.0%
   SOFTMAX                   1        383585     0.0%
@@ -644,86 +641,86 @@ top-1 相同
 === 每層（執行順序），單位 instret ===
    idx  operator                       count   占Invoke
      0  QUANTIZE                     903387     0.0%
-     1  CONV_2D                   521019888    32.7%
-     2  DEPTHWISE_CONV_2D          46632858     2.9%
-     3  CONV_2D                    20597761     1.2%
-     4  CONV_2D                   107623275     6.7%
-     5  DEPTHWISE_CONV_2D          34620757     2.1%
-     6  CONV_2D                    11293169     0.7%
-     7  CONV_2D                    43030063     2.7%
-     8  DEPTHWISE_CONV_2D          53612062     3.3%
-     9  CONV_2D                    14008862     0.8%
+     1  CONV_2D                   521019888    30.4%
+     2  DEPTHWISE_CONV_2D          48715202     2.8%
+     3  CONV_2D                    22126634     1.2%
+     4  CONV_2D                   109954727     6.4%
+     5  DEPTHWISE_CONV_2D          36176230     2.1%
+     6  CONV_2D                    13673746     0.7%
+     7  CONV_2D                    45264747     2.6%
+     8  DEPTHWISE_CONV_2D          55861286     3.2%
+     9  CONV_2D                    17739583     1.0%
     10  ADD                         9006720     0.5%
-    11  CONV_2D                    43038365     2.7%
-    12  DEPTHWISE_CONV_2D          26548183     1.6%
-    13  CONV_2D                     5836936     0.3%
-    14  CONV_2D                    20221249     1.2%
-    15  DEPTHWISE_CONV_2D          50561160     3.1%
-    16  CONV_2D                     8109032     0.5%
+    11  CONV_2D                    45273049     2.6%
+    12  DEPTHWISE_CONV_2D          28798743     1.6%
+    13  CONV_2D                     7377073     0.4%
+    14  CONV_2D                    22274709     1.3%
+    15  DEPTHWISE_CONV_2D          53751420     3.1%
+    16  CONV_2D                    10762769     0.6%
     17  ADD                         3749553     0.2%
-    18  CONV_2D                    20221427     1.2%
-    19  DEPTHWISE_CONV_2D           5939419     0.3%
-    20  CONV_2D                     4107343     0.2%
-    21  CONV_2D                    13131002     0.8%
-    22  DEPTHWISE_CONV_2D          13180345     0.8%
-    23  CONV_2D                     7006130     0.4%
+    18  CONV_2D                    22274887     1.3%
+    19  DEPTHWISE_CONV_2D           6142042     0.3%
+    20  CONV_2D                     5377364     0.3%
+    21  CONV_2D                    15533266     0.9%
+    22  DEPTHWISE_CONV_2D          13521173     0.7%
+    23  CONV_2D                     9610551     0.5%
     24  ADD                         1876607     0.1%
-    25  CONV_2D                    13131017     0.8%
-    26  DEPTHWISE_CONV_2D          13180304     0.8%
-    27  CONV_2D                     7006391     0.4%
+    25  CONV_2D                    15533281     0.9%
+    26  DEPTHWISE_CONV_2D          13521132     0.7%
+    27  CONV_2D                     9610812     0.5%
     28  ADD                         1876737     0.1%
-    29  CONV_2D                    13131629     0.8%
-    30  DEPTHWISE_CONV_2D          30663747     1.9%
-    31  CONV_2D                     9805568     0.6%
-    32  CONV_2D                    21670554     1.3%
-    33  DEPTHWISE_CONV_2D          42925185     2.6%
-    34  CONV_2D                    13052802     0.8%
+    29  CONV_2D                    15533893     0.9%
+    30  DEPTHWISE_CONV_2D          31701475     1.8%
+    31  CONV_2D                    13452197     0.7%
+    32  CONV_2D                    26593202     1.5%
+    33  DEPTHWISE_CONV_2D          44377825     2.5%
+    34  CONV_2D                    18193959     1.0%
     35  ADD                         2626003     0.1%
-    36  CONV_2D                    21670555     1.3%
-    37  DEPTHWISE_CONV_2D          42924904     2.6%
-    38  CONV_2D                    13052668     0.8%
+    36  CONV_2D                    26593203     1.5%
+    37  DEPTHWISE_CONV_2D          44377544     2.5%
+    38  CONV_2D                    18193825     1.0%
     39  ADD                         2625856     0.1%
-    40  CONV_2D                    21670667     1.3%
-    41  DEPTHWISE_CONV_2D          10820231     0.6%
-    42  CONV_2D                     5981425     0.3%
-    43  CONV_2D                    13814989     0.8%
-    44  DEPTHWISE_CONV_2D          22508367     1.4%
-    45  CONV_2D                     9737000     0.6%
+    40  CONV_2D                    26593315     1.5%
+    41  DEPTHWISE_CONV_2D          11094253     0.6%
+    42  CONV_2D                     7796910     0.4%
+    43  CONV_2D                    17421645     1.0%
+    44  DEPTHWISE_CONV_2D          22547433     1.3%
+    45  CONV_2D                    12877285     0.7%
     46  ADD                         1126421     0.0%
-    47  CONV_2D                    13814952     0.8%
-    48  DEPTHWISE_CONV_2D          22508427     1.4%
-    49  CONV_2D                     9736871     0.6%
+    47  CONV_2D                    17421608     1.0%
+    48  DEPTHWISE_CONV_2D          22547493     1.3%
+    49  CONV_2D                    12877156     0.7%
     50  ADD                         1126362     0.0%
-    51  CONV_2D                    13814943     0.8%
-    52  DEPTHWISE_CONV_2D          22508340     1.4%
-    53  CONV_2D                     9737112     0.6%
+    51  CONV_2D                    17421599     1.0%
+    52  DEPTHWISE_CONV_2D          22547406     1.3%
+    53  CONV_2D                    12877397     0.7%
     54  ADD                         1126669     0.0%
-    55  CONV_2D                    13814968     0.8%
-    56  DEPTHWISE_CONV_2D           9274423     0.5%
-    57  CONV_2D                    16226361     1.0%
-    58  CONV_2D                    22354150     1.4%
+    55  CONV_2D                    17421624     1.0%
+    56  DEPTHWISE_CONV_2D           9354977     0.5%
+    57  CONV_2D                    21460342     1.2%
+    58  CONV_2D                    29208294     1.7%
     59  AVERAGE_POOL_2D             1160906     0.0%
     60  RESHAPE                        1041     0.0%
-    61  FULLY_CONNECTED            11581091     0.7%
+    61  FULLY_CONNECTED            11581091     0.6%
     62  SOFTMAX                      383585     0.0%
     63  QUANTIZE                       6212     0.0%
 
 BITEXACT  1000 個輸出全部位元一致
 --- spike 離開碼 0 ---
 BITEXACT：bare-metal 與 x86 位元完全相同
-make: Leaving directory `/tmp/restoretest/tflm/bare'
+make: Leaving directory `/users/student/mr114/ccchuang26/ca-project/repo/tflm/bare'
 
 === (4) X2 on x86：略過（host 無法建置）===
 
 === (4) X2 on RV64/Spike ===
-make: Entering directory `/tmp/restoretest/tflm/bare'
-/users/student/mr114//ccchuang26/ca-project/riscv-medany/bin/riscv64-unknown-elf-g++ -march=rv64imc_zicsr -mabi=lp64 -mcmodel=medany -std=c++17 -O2 -Wall -Wextra -Wno-unused-parameter -fno-exceptions -fno-rtti -fno-threadsafe-statics -fno-use-cxa-atexit -fomit-frame-pointer -funsigned-char -fno-delete-null-pointer-checks -DTF_LITE_STATIC_MEMORY -DTFLM_REMOVE_VIRTUAL_DELETE -DTF_LITE_MCU_DEBUG_LOG -DTF_LITE_USE_GLOBAL_CMATH_FUNCTIONS -DTF_LITE_USE_GLOBAL_MIN -DTF_LITE_USE_GLOBAL_MAX -DARENA_KB=1713 -I/tmp/restoretest-work/tflite-micro -I/tmp/restoretest-work/tflite-micro/tensorflow/lite/micro/tools/make/downloads/flatbuffers/include -I/tmp/restoretest-work/tflite-micro/tensorflow/lite/micro/tools/make/downloads -I/tmp/restoretest-work/tflite-micro/tensorflow/lite/micro/tools/make/downloads/eyalroz_printf/src -I../gen -I../app -DUSE_CONV_XQ -DTFLM_REG_CONV_2D='Register_CONV_2D_XQ()' -DUSE_DWCONV_XQ -DTFLM_REG_DEPTHWISE_CONV_2D='Register_DEPTHWISE_CONV_2D_XQ()' -DUSE_XQMAC8 -DUSE_XQRQ -MMD -MP -c ../app/nn_main.cc -o build/X2/nn_main.o
-/users/student/mr114//ccchuang26/ca-project/riscv-medany/bin/riscv64-unknown-elf-g++ -march=rv64imc_zicsr -mabi=lp64 -mcmodel=medany -std=c++17 -O2 -Wall -Wextra -Wno-unused-parameter -fno-exceptions -fno-rtti -fno-threadsafe-statics -fno-use-cxa-atexit -fomit-frame-pointer -funsigned-char -fno-delete-null-pointer-checks -DTF_LITE_STATIC_MEMORY -DTFLM_REMOVE_VIRTUAL_DELETE -DTF_LITE_MCU_DEBUG_LOG -DTF_LITE_USE_GLOBAL_CMATH_FUNCTIONS -DTF_LITE_USE_GLOBAL_MIN -DTF_LITE_USE_GLOBAL_MAX -DARENA_KB=1713 -I/tmp/restoretest-work/tflite-micro -I/tmp/restoretest-work/tflite-micro/tensorflow/lite/micro/tools/make/downloads/flatbuffers/include -I/tmp/restoretest-work/tflite-micro/tensorflow/lite/micro/tools/make/downloads -I/tmp/restoretest-work/tflite-micro/tensorflow/lite/micro/tools/make/downloads/eyalroz_printf/src -I../gen -I../app -DUSE_CONV_XQ -DTFLM_REG_CONV_2D='Register_CONV_2D_XQ()' -DUSE_DWCONV_XQ -DTFLM_REG_DEPTHWISE_CONV_2D='Register_DEPTHWISE_CONV_2D_XQ()' -DUSE_XQMAC8 -DUSE_XQRQ -MMD -MP -c ../gen/input_data.cc -o build/X2/input_data.o
-/users/student/mr114//ccchuang26/ca-project/riscv-medany/bin/riscv64-unknown-elf-g++ -march=rv64imc_zicsr -mabi=lp64 -mcmodel=medany -std=c++17 -O2 -Wall -Wextra -Wno-unused-parameter -fno-exceptions -fno-rtti -fno-threadsafe-statics -fno-use-cxa-atexit -fomit-frame-pointer -funsigned-char -fno-delete-null-pointer-checks -DTF_LITE_STATIC_MEMORY -DTFLM_REMOVE_VIRTUAL_DELETE -DTF_LITE_MCU_DEBUG_LOG -DTF_LITE_USE_GLOBAL_CMATH_FUNCTIONS -DTF_LITE_USE_GLOBAL_MIN -DTF_LITE_USE_GLOBAL_MAX -DARENA_KB=1713 -I/tmp/restoretest-work/tflite-micro -I/tmp/restoretest-work/tflite-micro/tensorflow/lite/micro/tools/make/downloads/flatbuffers/include -I/tmp/restoretest-work/tflite-micro/tensorflow/lite/micro/tools/make/downloads -I/tmp/restoretest-work/tflite-micro/tensorflow/lite/micro/tools/make/downloads/eyalroz_printf/src -I../gen -I../app -DUSE_CONV_XQ -DTFLM_REG_CONV_2D='Register_CONV_2D_XQ()' -DUSE_DWCONV_XQ -DTFLM_REG_DEPTHWISE_CONV_2D='Register_DEPTHWISE_CONV_2D_XQ()' -DUSE_XQMAC8 -DUSE_XQRQ -MMD -MP -c ../gen/golden_data.cc -o build/X2/golden_data.o
-/users/student/mr114//ccchuang26/ca-project/riscv-medany/bin/riscv64-unknown-elf-g++ -march=rv64imc_zicsr -mabi=lp64 -mcmodel=medany -nostdlib -nostartfiles -mno-relax -T link.ld -Wl,--defsym=LOAD_BASE=0x80000000 -Wl,--no-warn-rwx-segments build/X2/nn_main.o build/X2/prof.o build/X2/conv_xq.o build/X2/dwconv_xq.o build/X2/main_bare.o build/X2/syscalls.o build/X2/libc_min.o build/X2/model_data.o build/X2/input_data.o build/X2/golden_data.o /tmp/restoretest-work/tflite-micro/gen/riscv64_generic_riscv64_default_gcc/lib/libtensorflow-microlite.a -lgcc -o build/X2/nn_bare
+make: Entering directory `/users/student/mr114/ccchuang26/ca-project/repo/tflm/bare'
+/users/student/mr114//ccchuang26/ca-project/riscv-medany/bin/riscv64-unknown-elf-g++ -march=rv64imc_zicsr -mabi=lp64 -mcmodel=medany -std=c++17 -O2 -Wall -Wextra -Wno-unused-parameter -fno-exceptions -fno-rtti -fno-threadsafe-statics -fno-use-cxa-atexit -fomit-frame-pointer -funsigned-char -fno-delete-null-pointer-checks -DTF_LITE_STATIC_MEMORY -DTFLM_REMOVE_VIRTUAL_DELETE -DTF_LITE_MCU_DEBUG_LOG -DTF_LITE_USE_GLOBAL_CMATH_FUNCTIONS -DTF_LITE_USE_GLOBAL_MIN -DTF_LITE_USE_GLOBAL_MAX -DARENA_KB=1713 -I/users/student/mr114//ccchuang26/ca-project/work/tflite-micro -I/users/student/mr114//ccchuang26/ca-project/work/tflite-micro/tensorflow/lite/micro/tools/make/downloads/flatbuffers/include -I/users/student/mr114//ccchuang26/ca-project/work/tflite-micro/tensorflow/lite/micro/tools/make/downloads -I/users/student/mr114//ccchuang26/ca-project/work/tflite-micro/tensorflow/lite/micro/tools/make/downloads/eyalroz_printf/src -I../gen -I../app -DUSE_CONV_XQ -DTFLM_REG_CONV_2D='Register_CONV_2D_XQ()' -DUSE_DWCONV_XQ -DTFLM_REG_DEPTHWISE_CONV_2D='Register_DEPTHWISE_CONV_2D_XQ()' -DUSE_XQMAC8 -DUSE_XQRQ -MMD -MP -c ../app/nn_main.cc -o build/X2/nn_main.o
+/users/student/mr114//ccchuang26/ca-project/riscv-medany/bin/riscv64-unknown-elf-g++ -march=rv64imc_zicsr -mabi=lp64 -mcmodel=medany -std=c++17 -O2 -Wall -Wextra -Wno-unused-parameter -fno-exceptions -fno-rtti -fno-threadsafe-statics -fno-use-cxa-atexit -fomit-frame-pointer -funsigned-char -fno-delete-null-pointer-checks -DTF_LITE_STATIC_MEMORY -DTFLM_REMOVE_VIRTUAL_DELETE -DTF_LITE_MCU_DEBUG_LOG -DTF_LITE_USE_GLOBAL_CMATH_FUNCTIONS -DTF_LITE_USE_GLOBAL_MIN -DTF_LITE_USE_GLOBAL_MAX -DARENA_KB=1713 -I/users/student/mr114//ccchuang26/ca-project/work/tflite-micro -I/users/student/mr114//ccchuang26/ca-project/work/tflite-micro/tensorflow/lite/micro/tools/make/downloads/flatbuffers/include -I/users/student/mr114//ccchuang26/ca-project/work/tflite-micro/tensorflow/lite/micro/tools/make/downloads -I/users/student/mr114//ccchuang26/ca-project/work/tflite-micro/tensorflow/lite/micro/tools/make/downloads/eyalroz_printf/src -I../gen -I../app -DUSE_CONV_XQ -DTFLM_REG_CONV_2D='Register_CONV_2D_XQ()' -DUSE_DWCONV_XQ -DTFLM_REG_DEPTHWISE_CONV_2D='Register_DEPTHWISE_CONV_2D_XQ()' -DUSE_XQMAC8 -DUSE_XQRQ -MMD -MP -c ../gen/input_data.cc -o build/X2/input_data.o
+/users/student/mr114//ccchuang26/ca-project/riscv-medany/bin/riscv64-unknown-elf-g++ -march=rv64imc_zicsr -mabi=lp64 -mcmodel=medany -std=c++17 -O2 -Wall -Wextra -Wno-unused-parameter -fno-exceptions -fno-rtti -fno-threadsafe-statics -fno-use-cxa-atexit -fomit-frame-pointer -funsigned-char -fno-delete-null-pointer-checks -DTF_LITE_STATIC_MEMORY -DTFLM_REMOVE_VIRTUAL_DELETE -DTF_LITE_MCU_DEBUG_LOG -DTF_LITE_USE_GLOBAL_CMATH_FUNCTIONS -DTF_LITE_USE_GLOBAL_MIN -DTF_LITE_USE_GLOBAL_MAX -DARENA_KB=1713 -I/users/student/mr114//ccchuang26/ca-project/work/tflite-micro -I/users/student/mr114//ccchuang26/ca-project/work/tflite-micro/tensorflow/lite/micro/tools/make/downloads/flatbuffers/include -I/users/student/mr114//ccchuang26/ca-project/work/tflite-micro/tensorflow/lite/micro/tools/make/downloads -I/users/student/mr114//ccchuang26/ca-project/work/tflite-micro/tensorflow/lite/micro/tools/make/downloads/eyalroz_printf/src -I../gen -I../app -DUSE_CONV_XQ -DTFLM_REG_CONV_2D='Register_CONV_2D_XQ()' -DUSE_DWCONV_XQ -DTFLM_REG_DEPTHWISE_CONV_2D='Register_DEPTHWISE_CONV_2D_XQ()' -DUSE_XQMAC8 -DUSE_XQRQ -MMD -MP -c ../gen/golden_data.cc -o build/X2/golden_data.o
+/users/student/mr114//ccchuang26/ca-project/riscv-medany/bin/riscv64-unknown-elf-g++ -march=rv64imc_zicsr -mabi=lp64 -mcmodel=medany -nostdlib -nostartfiles -mno-relax -T link.ld -Wl,--defsym=LOAD_BASE=0x80000000 -Wl,--no-warn-rwx-segments build/X2/nn_main.o build/X2/prof.o build/X2/conv_xq.o build/X2/dwconv_xq.o build/X2/main_bare.o build/X2/syscalls.o build/X2/libc_min.o build/X2/model_data.o build/X2/input_data.o build/X2/golden_data.o /users/student/mr114//ccchuang26/ca-project/work/tflite-micro/gen/riscv64_generic_riscv64_default_gcc/lib/libtensorflow-microlite.a -lgcc -o build/X2/nn_bare
 -> build/X2/nn_bare
    text	   data	    bss	    dec	    hex	filename
-5725244	     32	2203680	7928956	 78fc7c	build/X2/nn_bare
+5724862	     32	2191392	7916286	 78cafe	build/X2/nn_bare
 spike --isa=rv64imc_zicsr -m64 build/X2/nn_bare   （可能要跑幾分鐘）
 --- nn_main: arena 1713 KiB ---
     輸入: image=grace_hopper.bmp norm=pm1
@@ -740,18 +737,18 @@ top-5 同序 5/5，同集合 5/5
 top-1 相同
 
 === 分段計數，單位 instret ===
-  AllocateTensors(含Prepare)       15058298
-  Invoke                         1271159507
-    其中 kernel 合計             1271155034  (99.9%)
+  AllocateTensors(含Prepare)       15057926
+  Invoke                         1400397088
+    其中 kernel 合計             1400392615  (99.9%)
     框架 overhead                      4473  (0.0%)
-  合計                           1286217805
+  合計                           1415455014
 
 === 依 operator 彙總，單位 instret ===
   operator               次數         count   占Invoke
-  CONV_2D                  33     900709534    70.8%
-  DEPTHWISE_CONV_2D        16     331268350    26.0%
-  ADD                       9      25140928     1.9%
-  FULLY_CONNECTED           1      11581091     0.9%
+  CONV_2D                  33    1011763588    72.2%
+  DEPTHWISE_CONV_2D        16     349451877    24.9%
+  ADD                       9      25140928     1.7%
+  FULLY_CONNECTED           1      11581091     0.8%
   AVERAGE_POOL_2D           1       1160906     0.0%
   QUANTIZE                  2        909599     0.0%
   SOFTMAX                   1        383585     0.0%
@@ -760,74 +757,74 @@ top-1 相同
 === 每層（執行順序），單位 instret ===
    idx  operator                       count   占Invoke
      0  QUANTIZE                     903387     0.0%
-     1  CONV_2D                   521019888    40.9%
-     2  DEPTHWISE_CONV_2D          26163502     2.0%
-     3  CONV_2D                    10466916     0.8%
-     4  CONV_2D                    47204633     3.7%
-     5  DEPTHWISE_CONV_2D          19261671     1.5%
-     6  CONV_2D                     7519060     0.5%
-     7  CONV_2D                    20403297     1.6%
-     8  DEPTHWISE_CONV_2D          30576582     2.4%
-     9  CONV_2D                    10233172     0.8%
-    10  ADD                         9006720     0.7%
-    11  CONV_2D                    20403297     1.6%
-    12  DEPTHWISE_CONV_2D          20798170     1.6%
-    13  CONV_2D                     4272784     0.3%
-    14  CONV_2D                    10803149     0.8%
-    15  DEPTHWISE_CONV_2D          41001920     3.2%
-    16  CONV_2D                     6546064     0.5%
+     1  CONV_2D                   521019888    37.2%
+     2  DEPTHWISE_CONV_2D          28593290     2.0%
+     3  CONV_2D                    12434823     0.8%
+     4  CONV_2D                    51982078     3.7%
+     5  DEPTHWISE_CONV_2D          21073313     1.5%
+     6  CONV_2D                    10059559     0.7%
+     7  CONV_2D                    23550422     1.6%
+     8  DEPTHWISE_CONV_2D          33194418     2.3%
+     9  CONV_2D                    14123815     1.0%
+    10  ADD                         9006720     0.6%
+    11  CONV_2D                    23550422     1.6%
+    12  DEPTHWISE_CONV_2D          23133730     1.6%
+    13  CONV_2D                     5877963     0.4%
+    14  CONV_2D                    13235050     0.9%
+    15  DEPTHWISE_CONV_2D          44312163     3.1%
+    16  CONV_2D                     9264843     0.6%
     17  ADD                         3749553     0.2%
-    18  CONV_2D                    10803149     0.8%
-    19  DEPTHWISE_CONV_2D           3545583     0.2%
-    20  CONV_2D                     3328614     0.2%
-    21  CONV_2D                     8429979     0.6%
-    22  DEPTHWISE_CONV_2D           8404404     0.6%
-    23  CONV_2D                     6227814     0.4%
+    18  CONV_2D                    13235050     0.9%
+    19  DEPTHWISE_CONV_2D           3783623     0.2%
+    20  CONV_2D                     4630513     0.3%
+    21  CONV_2D                    11020520     0.7%
+    22  DEPTHWISE_CONV_2D           8805438     0.6%
+    23  CONV_2D                     8864113     0.6%
     24  ADD                         1876607     0.1%
-    25  CONV_2D                     8429979     0.6%
-    26  DEPTHWISE_CONV_2D           8404404     0.6%
-    27  CONV_2D                     6227814     0.4%
+    25  CONV_2D                    11020520     0.7%
+    26  DEPTHWISE_CONV_2D           8805438     0.6%
+    27  CONV_2D                     8864113     0.6%
     28  ADD                         1876737     0.1%
-    29  CONV_2D                     8429979     0.6%
-    30  DEPTHWISE_CONV_2D          25911020     2.0%
-    31  CONV_2D                     8717126     0.6%
-    32  CONV_2D                    15090267     1.1%
-    33  DEPTHWISE_CONV_2D          36271340     2.8%
-    34  CONV_2D                    11964230     0.9%
-    35  ADD                         2626003     0.2%
-    36  CONV_2D                    15090267     1.1%
-    37  DEPTHWISE_CONV_2D          36271340     2.8%
-    38  CONV_2D                    11964230     0.9%
-    39  ADD                         2625856     0.2%
-    40  CONV_2D                    15090267     1.1%
-    41  DEPTHWISE_CONV_2D           9163243     0.7%
-    42  CONV_2D                     5517147     0.4%
-    43  CONV_2D                    11005664     0.8%
-    44  DEPTHWISE_CONV_2D          19686788     1.5%
-    45  CONV_2D                     9272667     0.7%
+    29  CONV_2D                    11020520     0.7%
+    30  DEPTHWISE_CONV_2D          26990121     1.9%
+    31  CONV_2D                    12408145     0.8%
+    32  CONV_2D                    20276264     1.4%
+    33  DEPTHWISE_CONV_2D          37782153     2.6%
+    34  CONV_2D                    17149777     1.2%
+    35  ADD                         2626003     0.1%
+    36  CONV_2D                    20276264     1.4%
+    37  DEPTHWISE_CONV_2D          37782153     2.6%
+    38  CONV_2D                    17149777     1.2%
+    39  ADD                         2625856     0.1%
+    40  CONV_2D                    20276264     1.4%
+    41  DEPTHWISE_CONV_2D           9451789     0.6%
+    42  CONV_2D                     7351413     0.5%
+    43  CONV_2D                    14724220     1.0%
+    44  DEPTHWISE_CONV_2D          19734621     1.4%
+    45  CONV_2D                    12431733     0.8%
     46  ADD                         1126421     0.0%
-    47  CONV_2D                    11005664     0.8%
-    48  DEPTHWISE_CONV_2D          19686788     1.5%
-    49  CONV_2D                     9272667     0.7%
+    47  CONV_2D                    14724220     1.0%
+    48  DEPTHWISE_CONV_2D          19734621     1.4%
+    49  CONV_2D                    12431733     0.8%
     50  ADD                         1126362     0.0%
-    51  CONV_2D                    11005664     0.8%
-    52  DEPTHWISE_CONV_2D          19686788     1.5%
-    53  CONV_2D                     9272667     0.7%
+    51  CONV_2D                    14724220     1.0%
+    52  DEPTHWISE_CONV_2D          19734621     1.4%
+    53  CONV_2D                    12431733     0.8%
     54  ADD                         1126669     0.0%
-    55  CONV_2D                    11005664     0.8%
-    56  DEPTHWISE_CONV_2D           6434807     0.5%
-    57  CONV_2D                    15453275     1.2%
-    58  CONV_2D                    19232480     1.5%
+    55  CONV_2D                    14724220     1.0%
+    56  DEPTHWISE_CONV_2D           6540385     0.4%
+    57  CONV_2D                    20718453     1.4%
+    58  CONV_2D                    26210940     1.8%
     59  AVERAGE_POOL_2D             1160906     0.0%
     60  RESHAPE                        1041     0.0%
-    61  FULLY_CONNECTED            11581091     0.9%
+    61  FULLY_CONNECTED            11581091     0.8%
     62  SOFTMAX                      383585     0.0%
     63  QUANTIZE                       6212     0.0%
 
 BITEXACT  1000 個輸出全部位元一致
 --- spike 離開碼 0 ---
 BITEXACT：bare-metal 與 x86 位元完全相同
-make: Leaving directory `/tmp/restoretest/tflm/bare'
+make: Leaving directory `/users/student/mr114/ccchuang26/ca-project/repo/tflm/bare'
 
 結果: 通過
 
