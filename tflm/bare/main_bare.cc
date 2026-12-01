@@ -51,9 +51,15 @@ volatile uint64_t fromhost __attribute__((section(".tohost"), aligned(8))) = 0;
 
 static inline void htif_send(uint64_t dev, uint64_t cmd, uint64_t payload) {
   tohost = (dev << 56) | (cmd << 48) | (payload & 0xffffffffffffULL);
+#ifndef PLAT_WALLY
   while (tohost != 0) {
     // host 取走後會寫 0。不要改成等 fromhost，見上面的說明。
   }
+#endif
+  // CV-Wally 的 testbench（testbench/testbench.sv）在 putchar 時只把字元
+  // 印出來，**不會**把 tohost 清回 0，所以在 Wally 上等待會變成無窮迴圈。
+  // 也不能自己寫 0 回去：testbench 把任何「不是 putchar」的 tohost 寫入
+  // 都當成測試結束。Wally 每個 store 都會被 testbench 看到，不會漏字。
 }
 
 extern "C" void plat_putc(char c) {
@@ -92,6 +98,14 @@ extern "C" uint64_t plat_counter(void) {
   return x;
 }
 extern "C" const char* plat_counter_unit(void) { return "instret"; }
+
+// rdcycle (CSR 0xC00)。Spike 上等於 instret；在 CV-Wally 的 RTL 模擬上
+// 才是真實的 cycle 數。
+extern "C" uint64_t plat_cycles(void) {
+  uint64_t x;
+  __asm__ volatile("rdcycle %0" : "=r"(x));
+  return x;
+}
 
 // ======================================================================
 // 啟動

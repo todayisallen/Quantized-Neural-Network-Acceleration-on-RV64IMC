@@ -40,6 +40,19 @@
 // 沒有意義**，所以正確性與效能在同一次執行裡一起檢查。
 //
 //   make -C bare CONFIG=X2 bench_run
+//
+// ======================================================================
+// CV-Wally（期末，RTL cycle 數）
+// ======================================================================
+// 以 -DPLAT_WALLY 建置時，每段同時讀 rdcycle 與 rdinstret，多印
+// cycle 數、cycle/工作單位、CPI。Spike 的輸出格式不變。
+// -DBENCH_QUICK 用小很多的形狀（RTL 模擬每秒只有約 1 萬條指令，原本的
+// 形狀要跑兩小時以上）。K 與通道數不變，只縮小空間尺寸，總共約 300 萬條
+// 指令。要跟 Spike 比較時，Spike 也要用同一組形狀：
+//   make -C bare CONFIG=B1 BENCH_QUICK=1 bench_run
+//
+//   source ~/ca-project/wally-env.sh
+//   make -C bare CONFIG=B1 bench_wally_run
 
 #include <stdint.h>
 
@@ -111,19 +124,68 @@ void compare(const char* what, long n) {
   }
 }
 
+// 一次量測：已退休指令數與 cycle 數。
+struct Snap {
+  uint64_t insn;
+  uint64_t cyc;
+};
+inline Snap snap() {
+  Snap s;
+  s.cyc = plat_cycles();
+  s.insn = plat_counter();
+  return s;
+}
+inline Snap delta(Snap a, Snap b) { return Snap{b.insn - a.insn, b.cyc - a.cyc}; }
+
+// x.yyy 形式的定點數（千分比），不用浮點。
+inline void milli(uint64_t num, uint64_t den, unsigned long long* ip,
+                  unsigned long long* fp) {
+  const uint64_t m = den ? (num * 1000ULL) / den : 0;
+  *ip = m / 1000;
+  *fp = m % 1000;
+}
+
 // 一行結果。單位是「條指令 / 工作單位」，用整數千分比避免浮點
 // （bare-metal 的浮點要走軟浮點，會污染我們正在量的指令數）。
-void row(const char* name, uint64_t insn, long work, const char* unit) {
-  const uint64_t per_milli = work ? (insn * 1000ULL) / (uint64_t)work : 0;
+// PLAT_WALLY 時再多印 cycle 數、cycle/工作單位與 CPI。
+void row(const char* name, Snap d, long work, const char* unit) {
+  unsigned long long ii, fi;
+  milli(d.insn, (uint64_t)work, &ii, &fi);
   MicroPrintf("  %-26s %13llu  %6llu.%03llu %s", name,
-              (unsigned long long)insn, (unsigned long long)(per_milli / 1000),
-              (unsigned long long)(per_milli % 1000), unit);
+              (unsigned long long)d.insn, ii, fi, unit);
+#ifdef PLAT_WALLY
+  unsigned long long ic, fc, ip, fp;
+  milli(d.cyc, (uint64_t)work, &ic, &fc);
+  milli(d.cyc, d.insn, &ip, &fp);
+  MicroPrintf("  %-26s %13llu  %6llu.%03llu cycle%s  CPI %llu.%03llu", "",
+              (unsigned long long)d.cyc, ic, fc, unit + 3, ip, fp);
+#endif
+}
+
+// 加速比，ref / ours，兩位小數。
+void speedup(Snap ref, Snap ours) {
+  if (ours.insn) {
+    MicroPrintf("  加速 %llu.%02llux",
+                (unsigned long long)(ref.insn / ours.insn),
+                (unsigned long long)((ref.insn * 100 / ours.insn) % 100));
+  }
+#ifdef PLAT_WALLY
+  if (ours.cyc) {
+    MicroPrintf("  加速（cycle）%llu.%02llux",
+                (unsigned long long)(ref.cyc / ours.cyc),
+                (unsigned long long)((ref.cyc * 100 / ours.cyc) % 100));
+  }
+#endif
 }
 
 // ----------------------------------------------------------------------
 // 1x1 convolution
 // ----------------------------------------------------------------------
 void bench_conv1x1(const char* tag, int IH, int IW, int K, int OC) {
+#ifdef PLAT_WALLY
+  MicroPrintf("");
+  MicroPrintf("[開始] %s", __func__);
+#endif
   const int32_t d_in[4] = {1, IH, IW, K};
   const int32_t d_flt[4] = {OC, 1, 1, K};
   const int32_t d_out[4] = {1, IH, IW, OC};
@@ -156,24 +218,21 @@ void bench_conv1x1(const char* tag, int IH, int IW, int K, int OC) {
   const long macs = (long)IH * IW * OC * K;
   const long outs = (long)IH * IW * OC;
 
-  uint64_t t0 = plat_counter();
+  const Snap t0 = snap();
   tflite::micro::reference_integer_ops::ConvPerChannel(
       p, g_bmult, g_bshft, in_shape, g_bin, flt_shape, g_bflt, bias_shape,
       g_bbias, out_shape, g_bref);
-  uint64_t t1 = plat_counter();
+  const Snap t1 = snap();
   Conv1x1Int8(p, g_bmult, g_bshft, in_shape, g_bin, flt_shape, g_bflt, g_bbias,
               out_shape, g_bgot);
-  uint64_t t2 = plat_counter();
+  const Snap t2 = snap();
 
   MicroPrintf("");
   MicroPrintf("--- 1x1 conv %s：%dx%dx%d -> %dx%dx%d，%ld MAC，%ld 輸出元素",
               tag, IH, IW, K, IH, IW, OC, macs, outs);
-  row("TFLM 參考實作", t1 - t0, macs, "條/MAC");
-  row("本專案 kernel", t2 - t1, macs, "條/MAC");
-  if (t2 - t1) {
-    MicroPrintf("  加速 %llu.%02llux", (unsigned long long)((t1 - t0) / (t2 - t1)),
-                (unsigned long long)(((t1 - t0) * 100 / (t2 - t1)) % 100));
-  }
+  row("TFLM 參考實作", delta(t0, t1), macs, "條/MAC");
+  row("本專案 kernel", delta(t1, t2), macs, "條/MAC");
+  speedup(delta(t0, t1), delta(t1, t2));
   compare("1x1 conv", outs);
 }
 
@@ -181,6 +240,10 @@ void bench_conv1x1(const char* tag, int IH, int IW, int K, int OC) {
 // depthwise convolution
 // ----------------------------------------------------------------------
 void bench_dwconv(const char* tag, int IH, int IW, int C, int FH, int FW) {
+#ifdef PLAT_WALLY
+  MicroPrintf("");
+  MicroPrintf("[開始] %s", __func__);
+#endif
   // same padding、stride 1
   const int ph = (FH - 1) / 2;
   const int pw = (FW - 1) / 2;
@@ -224,24 +287,21 @@ void bench_dwconv(const char* tag, int IH, int IW, int C, int FH, int FW) {
   const long macs = (long)IH * IW * C * FH * FW;
   const long outs = (long)IH * IW * C;
 
-  uint64_t t0 = plat_counter();
+  const Snap t0 = snap();
   tflite::micro::reference_integer_ops::DepthwiseConvPerChannel(
       p, g_bmult, g_bshft, in_shape, g_bin, flt_shape, g_bflt, bias_shape,
       g_bbias, out_shape, g_bref);
-  uint64_t t1 = plat_counter();
+  const Snap t1 = snap();
   DwConvInt8(p, g_bmult, g_bshft, in_shape, g_bin, flt_shape, g_bflt, g_bbias,
              out_shape, g_bgot);
-  uint64_t t2 = plat_counter();
+  const Snap t2 = snap();
 
   MicroPrintf("");
   MicroPrintf("--- depthwise %s：%dx%dx%d，%dx%d，%ld MAC，%ld 輸出元素", tag,
               IH, IW, C, FH, FW, macs, outs);
-  row("TFLM 參考實作", t1 - t0, macs, "條/MAC");
-  row("本專案 kernel", t2 - t1, macs, "條/MAC");
-  if (t2 - t1) {
-    MicroPrintf("  加速 %llu.%02llux", (unsigned long long)((t1 - t0) / (t2 - t1)),
-                (unsigned long long)(((t1 - t0) * 100 / (t2 - t1)) % 100));
-  }
+  row("TFLM 參考實作", delta(t0, t1), macs, "條/MAC");
+  row("本專案 kernel", delta(t1, t2), macs, "條/MAC");
+  speedup(delta(t0, t1), delta(t1, t2));
   compare("depthwise", outs);
 }
 
@@ -257,6 +317,10 @@ void bench_dwconv(const char* tag, int IH, int IW, int C, int FH, int FW) {
 volatile int32_t g_sink = 0;
 
 void bench_requant(long n) {
+#ifdef PLAT_WALLY
+  MicroPrintf("");
+  MicroPrintf("[開始] %s", __func__);
+#endif
   const int32_t off = 7;
   const int32_t lo = -128;
   const int32_t hi = 127;
@@ -273,7 +337,7 @@ void bench_requant(long n) {
 
   // ---------------------------------------------------------- 軟體路徑
   int32_t sum_sw = 0;
-  uint64_t t0 = plat_counter();
+  const Snap t0 = snap();
   for (long i = 0; i < n; ++i) {
     const int k = (int)(i & (NP - 1));
     int32_t v = tflite::MultiplyByQuantizedMultiplier(acc[k], mult[k], shft[k]);
@@ -282,12 +346,12 @@ void bench_requant(long n) {
     if (v > hi) v = hi;
     sum_sw += v;
   }
-  uint64_t t1 = plat_counter();
+  const Snap t1 = snap();
   g_sink = sum_sw;
 
   MicroPrintf("");
   MicroPrintf("--- requantize：%ld 個輸出元素", n);
-  row("軟體（TFLM + offset + clamp）", t1 - t0, n, "條/輸出元素");
+  row("軟體（TFLM + offset + clamp）", delta(t0, t1), n, "條/輸出元素");
 
 #ifdef USE_XQRQ
   // ---------------------------------------------------------- xqrq
@@ -299,20 +363,16 @@ void bench_requant(long n) {
   }
 
   int32_t sum_hw = 0;
-  uint64_t t2 = plat_counter();
+  const Snap t2 = snap();
   for (long i = 0; i < n; ++i) {
     const int k = (int)(i & (NP - 1));
     sum_hw += xqrq_apply(acc[k], desc[k]);
   }
-  uint64_t t3 = plat_counter();
+  const Snap t3 = snap();
   g_sink = sum_hw;
 
-  row("xqrq", t3 - t2, n, "條/輸出元素");
-  if (t3 - t2) {
-    MicroPrintf("  加速 %llu.%02llux",
-                (unsigned long long)((t1 - t0) / (t3 - t2)),
-                (unsigned long long)(((t1 - t0) * 100 / (t3 - t2)) % 100));
-  }
+  row("xqrq", delta(t2, t3), n, "條/輸出元素");
+  speedup(delta(t0, t1), delta(t2, t3));
   if (sum_sw != sum_hw) {
     ++g_fails;
     MicroPrintf("  !! 兩條路徑的累加和不同 sw=%d hw=%d", (int)sum_sw,
@@ -326,7 +386,11 @@ void bench_requant(long n) {
 }  // namespace
 
 extern "C" int nn_main(void) {
+#ifdef PLAT_WALLY
+  MicroPrintf("=== kernel microbenchmark（CV-Wally RTL，單位 instret 與 cycle）===");
+#else
   MicroPrintf("=== kernel microbenchmark（單位 %s）===", plat_counter_unit());
+#endif
   MicroPrintf("配置旗標：");
 #ifdef USE_XQMAC8
   MicroPrintf("  USE_XQMAC8");
@@ -341,12 +405,23 @@ extern "C" int nn_main(void) {
   MicroPrintf("「TFLM 參考實作」那一列在各配置中應該幾乎相同 ——");
   MicroPrintf("它不受我們的旗標影響，差異只來自編譯器的 inline 決策。");
 
+#ifdef BENCH_QUICK
+  // RTL 模擬用的縮小版：K 與通道數不變，只縮小空間尺寸。
+  // depthwise 8x8 的內部像素占 36/64，比 14x14 的 144/196 低，
+  // 所以 depthwise 的每 MAC 數字會比完整版差，只能跟同一組形狀比。
+  MicroPrintf("（BENCH_QUICK：縮小版形狀）");
+  bench_conv1x1("後段(K大)", 2, 2, 192, 64);
+  bench_conv1x1("中段", 4, 4, 48, 48);
+  bench_dwconv("8x8x48 3x3", 8, 8, 48, 3, 3);
+  bench_requant(5000);
+#else
   // 形狀取自 EfficientNet-Lite0 實際出現的層，縮小到 Spike 上跑得快的規模。
   bench_conv1x1("後段(K大)", 7, 7, 192, 64);
   bench_conv1x1("中段", 14, 14, 48, 48);
   bench_dwconv("14x14x240 3x3", 14, 14, 240, 3, 3);
   bench_dwconv("28x28x96 3x3", 28, 28, 96, 3, 3);
   bench_requant(1000000);
+#endif
 
   MicroPrintf("");
   if (g_fails == 0) {

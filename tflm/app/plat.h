@@ -22,6 +22,11 @@ void plat_puts(const char* s);
 uint64_t plat_counter(void);
 const char* plat_counter_unit(void);
 
+// cycle 計數器（bare-metal 的 rdcycle）。只有 bare/ 實作。
+//   Spike : 不是 cycle-accurate，數值等於 instret，沒有意義
+//   Wally : RTL 模擬的真實 cycle 數（PLAT_WALLY 建置才會用到）
+uint64_t plat_cycles(void);
+
 // 把輸出存檔。host 寫 tflm_out.bin，bare-metal 是空實作。
 void plat_dump_output(const void* data, unsigned len);
 

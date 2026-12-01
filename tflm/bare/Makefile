@@ -486,7 +486,9 @@ t_xqrq_run: $(TXQ_BIN)
 #
 #   make -C bare CONFIG=X2 bench_run
 #   make -C bare CONFIG=B1 bench_run    # 對照：沒有自訂指令的版本
-BN_BUILD := build/bench-$(CONFIG)
+#   make -C bare CONFIG=B1 BENCH_QUICK=1 bench_run   # 與 Wally 同一組小形狀
+BN_DEFS  := $(if $(BENCH_QUICK),-DBENCH_QUICK)
+BN_BUILD := build/bench-$(CONFIG)$(if $(BENCH_QUICK),-quick)
 BN_SRC   := bench_main.cc main_bare.cc syscalls.cc libc_min.cc
 BN_OBJ   := $(patsubst %.cc,$(BN_BUILD)/%.o,$(BN_SRC))
 BN_BIN   := $(BN_BUILD)/bench
@@ -499,7 +501,7 @@ $(BN_OBJ): | check-cmodel
 
 $(BN_BUILD)/%.o: %.cc
 	@mkdir -p $(BN_BUILD)
-	$(CXX) $(CXXFLAGS) $(CONFIG_CXXFLAGS) $(DEPFLAGS) -c $< -o $@
+	$(CXX) $(CXXFLAGS) $(CONFIG_CXXFLAGS) $(BN_DEFS) $(DEPFLAGS) -c $< -o $@
 
 # 同 build/<CFG>/libc_min.o：自己實作 memset 的 TU 要關掉 builtin
 $(BN_BUILD)/libc_min.o: libc_min.cc
@@ -521,6 +523,48 @@ bench_run: $(BN_BIN)
 	   *) echo "沒跑起來（自訂指令沒被認得？確認 $(SPIKE)）" ;; \
 	 esac; \
 	 [ $$rc -eq 0 ]
+
+# ======================================================================
+# bench_wally：同一支 microbenchmark，在 CV-Wally 的 RTL 上量 cycle 數
+# ======================================================================
+# 需要先 source ~/ca-project/wally-env.sh（提供 $WALLY 與 wsim）。
+#   make -C bare CONFIG=B1 bench_wally_run
+#   make -C bare CONFIG=B1 BENCH_FULL=1 bench_wally_run   # 完整形狀（要跑好幾小時）
+#
+# 與 Spike 版的差別只有兩個編譯旗標：
+#   PLAT_WALLY   putchar 不等 tohost 歸零（Wally testbench 不會清它），
+#                並多印 cycle 數與 CPI
+#   BENCH_QUICK  小形狀，約 300 萬條指令（RTL 模擬每秒只有約 1 萬條指令）
+WSIM      ?= wsim
+WALLY_CFG ?= rv64gc
+WBN_DEFS  := -DPLAT_WALLY $(if $(BENCH_FULL),,-DBENCH_QUICK)
+WBN_BUILD := build/bench-wally-$(CONFIG)
+WBN_OBJ   := $(patsubst %.cc,$(WBN_BUILD)/%.o,$(BN_SRC))
+WBN_BIN   := $(WBN_BUILD)/bench.elf
+-include $(WBN_OBJ:.o=.d)
+
+.PHONY: bench_wally bench_wally_run
+bench_wally: $(WBN_BIN)
+
+$(WBN_OBJ): | check-cmodel
+
+$(WBN_BUILD)/%.o: %.cc
+	@mkdir -p $(WBN_BUILD)
+	$(CXX) $(CXXFLAGS) $(CONFIG_CXXFLAGS) $(WBN_DEFS) $(DEPFLAGS) -c $< -o $@
+
+$(WBN_BUILD)/libc_min.o: libc_min.cc
+	@mkdir -p $(WBN_BUILD)
+	$(CXX) $(CXXFLAGS) $(DEPFLAGS) -ffreestanding -fno-builtin \
+	  -fno-tree-loop-distribute-patterns -c $< -o $@
+
+$(WBN_BIN): $(WBN_OBJ) link.ld
+	@test -n "$(LIB)" || { echo "找不到 riscv64 的 libtensorflow-microlite.a，先跑 make paths"; exit 1; }
+	$(CXX) $(LDFLAGS) $(WBN_OBJ) $(LIB) $(LDLIBS) -o $@
+	@echo "-> $@"
+
+bench_wally_run: $(WBN_BIN)
+	@test -n "$$WALLY" || { echo "沒有 \$$WALLY，先 source ~/ca-project/wally-env.sh"; exit 1; }
+	$(WSIM) $(WALLY_CFG) $(abspath $(WBN_BIN)) --sim vcs
 
 # 連結失敗時先看這個：還缺哪些符號
 undef: $(OBJ)
