@@ -1,7 +1,7 @@
 # RV64IMC 上的量化神經網路推論加速
 
-高等計算機結構期中專題。  
-目標：在 **bare-metal RV64IMC** 環境上執行完整的 EfficientNet-Lite0（W8A8 量化，0.385 GMAC），透過 Spike 模擬器量測指令數、分析瓶頸，並設計兩條自訂指令來加速。最終驗證了每一步的輸出都與軟體參考結果達到**位元完全相同（BITEXACT）**。
+高等計算機結構期中與期末專題。  
+目標：在 **bare-metal RV64IMC** 環境上執行完整的 EfficientNet-Lite0（W8A8 量化，0.385 GMAC），透過 Spike 模擬器量測指令數、分析瓶頸，並設計兩條自訂指令來加速。最終驗證了每一步的輸出都與軟體參考結果達到**位元完全相同（BITEXACT）**。期末再把兩條自訂指令實作進 **CV-Wally** 的 RTL，在 RTL 模擬上量測 cycle 與 CPI，並用 Design Compiler 搭配 SAED32 cell library 合成，評估面積與最高時脈（§10）。
 
 ### 專題重點成果一覽
 
@@ -11,6 +11,13 @@
 4. **X2 + xqrq（再量化自訂指令）**：1,400,408,431 條指令（13.978x / 3.64 inst/MAC）
 
 全部配置在 x86 與 RV64/Spike 上皆通過 **BITEXACT** 驗證，包含真實圖片測試（LiteRT top-1 輸出為 class 652 military uniform）。
+
+### 期末成果一覽（CV-Wally RTL）
+
+1. **RTL 實作**：`xqmac8` 與 `xqrq` 實作在 CV-Wally（commit `90a467c`）的乘除法單元，`xqrq` 共用原本的 64×64 乘法器；pipeline 的 hazard 邏輯完全沒有修改。
+2. **驗證**：在 VCS 上通過 `t_xqmac8`（10,025 筆）、`t_xqrq`（10,039 筆）與確認原本乘法沒被弄壞的 `t_mul`（3,675 筆），結果與 Spike 完全一致。
+3. **Kernel cycle 加速（X2 / B1，RTL 模擬）**：1×1 conv **6.59x** / **5.89x**、depthwise **1.48x**、requantize **4.48x**，所有輸出與 TFLM 參考 kernel 位元一致。
+4. **硬體代價（DC + SAED32）**：邏輯面積 **+1.68%**（含 SRAM 為 +0.16%），Fmax 維持 **487.5 MHz**。
 
 ---
 
@@ -524,18 +531,22 @@ spike --isa=rv64imc_zicsr -m64 /tmp/t_xqmac8 </dev/null | tail -3
 1. **Source Code (bare-metal)**：`tflm/app/`、`tflm/bare/`、`tflm/host/`
 2. **Model & Conversion Tools**：`model/eff-lite0/model.tflite`、`tflm/tools/*.py`
 3. **Spike / Custom ISA 實作**：`tflm/patches/spike-xq.patch`、`tflm/patches/spike/insns/`（指令編碼與語意見 §9）
-4. **Verification Tests**：`tflm/bare/t_xqmac8.c`、`tflm/bare/t_xqrq.cc`
-5. **Benchmark Scripts**：`tflm/scripts/*.sh`、`make -C bare bench_run`
-6. **README 與預期效能數據**：`README.md`
+4. **CV-Wally RTL 改動**：`wally/cvw-xq.patch`（自訂指令）、`wally/cvw-synth.patch`（合成設定），實作說明見 §10.2
+5. **Verification Tests**：Spike 上的 `tflm/bare/t_xqmac8.c`、`tflm/bare/t_xqrq.cc`；Wally 上的 `tflm/wally/t_xqtest.c`、`tflm/wally/t_xqrq.c`、`tflm/wally/t_mul.c` 與加 `-DPLAT_WALLY` 的 `t_xqmac8.c`
+6. **Benchmark Scripts**：`tflm/scripts/*.sh`、`make -C bare bench_run`（Spike）、`make -C bare bench_wally_run`（Wally）
+7. **Performance Measurements**：`tflm/results/`；RTL cycle 與合成結果見 §10.4、§10.5
+8. **README 與預期效能數據**：`README.md`
 
 ### 目錄結構
 
 ```
 model/             模型檔案與 Phase-0 驗證腳本
 tests/env/         Spike 環境自檢（tflm/bare/link.ld 衍生自此）
+wally/             CV-Wally 的改動（cvw-xq.patch、cvw-synth.patch）
 tflm/
 ├── app/           與平台無關的核心演算法 (conv_xq.cc, dwconv_xq.cc, xqrq.h)
-├── bare/          RV64 Bare-metal 平台層與測試 Makefile
+├── bare/          RV64 Bare-metal 平台層與測試 Makefile（含 Wally 版 bench）
+├── wally/         CV-Wally RTL 上的指令測試 (t_xqtest.c, t_xqrq.c, t_mul.c)
 ├── host/          x86 平台層（用於快速開發驗證）
 ├── tools/         模型分析、C 陣列生成與指令分析工具
 ├── scripts/       自動化建置與測試腳本 (setup_env.sh, measure.sh 等)
@@ -636,3 +647,438 @@ acc += z * sum_w;
 4. clamp 到 [min, max]
 5. sign-extend 到 XLEN 寫入 rd
 ```
+
+---
+
+## 10. 期末：在 CV-Wally 上實作自訂指令
+
+期中的所有數字都來自 Spike，Spike 只告訴我們「執行了幾條指令」，不會告訴我們「花了幾個 cycle」，也不知道硬體要付出多少面積。期末我們把 `xqmac8` 與 `xqrq` 真正做進 CV-Wally 的 RTL，在 RTL 模擬上量 cycle 與 CPI，再用 Design Compiler 搭配 SAED32 cell library 合成，量出面積與最高時脈，最後算出 speedup/area。
+
+整個期末的流程如下：
+
+1. **架環境**：在學校工作站上把 CV-Wally 與 VCS 跑起來，讓 Wally 能執行我們自己的 bare-metal 程式。
+2. **量 baseline**：在未修改的 Wally 上量 B1 kernel 的 cycle 與 CPI。
+3. **實作 RTL**：先用一條最簡單的 `xqtest` 確認 decoder 到乘除法單元（MDU）的接線，再依序做 `xqmac8` 與 `xqrq`。
+4. **驗證**：每條指令都在 Wally 上跑 directed 與 randomized 測試，結果必須跟 Spike 完全一致。
+5. **量 kernel**：在加了自訂指令的 Wally 上量 X1、X2 的 cycle。
+6. **合成**：baseline 與加了自訂指令的版本各合成一次，比較面積與 Fmax。
+
+### 10.1 環境
+
+| 項目 | 版本 |
+|:--|:--|
+| 工作站 | NTHUCAD ic21 / ic22（CentOS 7.9） |
+| CV-Wally | `openhwgroup/cvw` commit `90a467c`，config `rv64gc` |
+| RTL 模擬器 | Synopsys VCS 2023.03-sp2 |
+| 合成 | Synopsys Design Compiler X-2025.06（topographical mode） |
+| Cell library | SAED32 EDK 2025（`/theda21_2/SAED32_EDK/SAED32_EDK_2025`），RVT、TT 1.05 V 25°C |
+
+#### 取得 CV-Wally 並套用我們的改動
+
+我們對 CV-Wally 的改動分成兩個 patch，放在 `wally/`：
+
+1. **`cvw-synth.patch`**：合成需要的設定（SAED32 的 SRAM 對應、課程提供的合成腳本、我們新增的合成 config）。baseline 與我們的版本**都要套**。
+2. **`cvw-xq.patch`**：三條自訂指令的 RTL。**只有我們的版本要套**。
+
+這樣切的好處是：baseline 與我們的版本之間的差異，剛好就是 `cvw-xq.patch` 的內容，合成出來的面積差不會混進其他東西。
+
+```bash
+git clone https://github.com/openhwgroup/cvw.git ~/ca-project/cvw
+cd ~/ca-project/cvw
+git checkout -b main 90a467c
+git apply <repo>/wally/cvw-synth.patch
+git commit -am "synth: SAED32 setup, syn_sram_rv64imc config"
+
+# baseline 留在 main，自訂指令另開 xq 分支
+git checkout -b xq
+git apply <repo>/wally/cvw-xq.patch
+git add -A && git commit -m "xq: xqtest, xqmac8, xqrq in MDU"
+
+# 合成時 baseline 需要一份獨立的工作目錄
+git clone -b main ~/ca-project/cvw ~/ca-project/cvw-base
+```
+
+> 學校工作站上的 git 是 1.8 版，沒有 `git worktree`，所以 baseline 用 `git clone` 另外複製一份。
+
+#### 每次開新的 shell
+
+```bash
+bash
+source ~/ca-project/wally-env.sh
+```
+
+`wally-env.sh` 的內容：
+
+```bash
+export WALLY=$HOME/ca-project/cvw
+export PATH=$WALLY/bin:$HOME/ca-project/bin:$HOME/.local/bin:$HOME/ca-project/riscv-medany/bin:$HOME/ca-project/riscv/bin:$PATH
+export LC_ALL=C
+```
+
+1. **`$WALLY/bin` 一定要排在最前面**：toolchain 也附了一支同名的 `elf2hex`，但那是 SiFive 的舊版，參數格式完全不同，排錯順序會在產生 memfile 時失敗。
+2. **不要 `source $WALLY/setup.sh`**：它預設工具裝在 `~/riscv`，而且會把 Synopsys 的 license 改成 Harvey Mudd College 的伺服器，學校登入環境原本就已經設好 license 了。
+
+#### CentOS 7 的兩個修正
+
+CV-Wally 的 Python 腳本（`wsim`、`run_vcs`、`elf2hex` 等 32 支）開頭都是 `#!/usr/bin/env -S uv run --script`，但 CentOS 7 的 `env` 太舊，不支援 `-S`，直接執行會失敗。我們的做法：
+
+1. 安裝 uv：`curl -LsSf https://astral.sh/uv/install.sh | sh`
+2. 建立一支包裝腳本 `~/ca-project/bin/uvrun`：
+
+   ```bash
+   #!/bin/bash
+   exec uv run --no-project --script "$@"
+   ```
+
+3. 把這 32 支腳本的第一行換成 `#!/usr/bin/env uvrun`。這些改動只是環境修正，不 commit。
+
+> `--no-project` 不能省：少了它，uv 會試著安裝整個 cvw 專案的相依套件，其中 `lief` 在 CentOS 7 上編不過；而 `wsim`、`run_vcs`、`elf2hex` 其實只用到 Python 標準函式庫。
+
+#### 在 Wally 上跑一支 bare-metal 程式
+
+```bash
+riscv64-unknown-elf-gcc -march=rv64imc_zicsr -mabi=lp64 -mcmodel=medany \
+  -O2 -nostdlib -nostartfiles -ffreestanding -fno-tree-loop-distribute-patterns \
+  -DPLAT_WALLY -T <repo>/tests/env/link.ld prog.c -o prog.elf
+wsim rv64gc $PWD/prog.elf --sim vcs
+```
+
+Wally 的 testbench 跟 Spike 使用相同的 HTIF 慣例：寫 `tohost = 1` 代表通過、`(code<<1)|1` 代表失敗，device 1 command 1 是印字元，RAM 從 `0x80000000` 開始，所以期中的程式幾乎不用改就能在 Wally 上跑。
+
+唯一的差別是 **Wally 的 testbench 不會把 `tohost` 清回 0**。Spike 版的印字程式每印一個字元都會等 `tohost` 歸零，放到 Wally 上就會永遠卡在第一個字元。`-DPLAT_WALLY` 就是用來關掉這個等待的；不加這個旗標，編出來的就是原本的 Spike 版。
+
+### 10.2 RTL 實作
+
+#### 整體做法：把兩條指令都放進 MDU
+
+CV-Wally 是 5 級 in-order pipeline（Fetch、Decode、Execute、Memory、Writeback）。我們把兩條自訂指令都放進乘除法單元（MDU），原因是：
+
+1. **MDU 本來就是兩級的結構**：Wally 的乘法器在 Execute 階段算部分積、Memory 階段加總、Writeback 階段寫回。`xqmac8` 的 8 個乘法器加上一棵加法樹，一個 cycle 做不完，剛好適合這種兩級的結構；放進 ALU 反而會拖慢整顆 CPU 的時脈。
+2. **相依處理不用改**：只要讓 decoder 把自訂指令當成乘法指令，原本處理 `mul` 的 stall 與 forwarding 就會自動套用。
+3. **可以共用乘法器**：`xqrq` 需要一個 32×32 的有號乘法，MDU 裡已經有一個 64×64 乘法器，直接共用就不用多加一顆。
+
+改動的檔案（`cvw-xq.patch`）：
+
+| 檔案 | 改了什麼 |
+|:--|:--|
+| `src/ieu/controller.sv` | 解碼 custom-0（opcode `0x0b`）；產生 `XqE` 訊號 |
+| `src/ieu/ieu.sv`、`src/wally/wallypipelinedcore.sv` | 把 `XqE` 一路接到 MDU |
+| `src/mdu/mdu.sv` | 放進 `xqunit`；`xqrq` 時把乘法器的運算元換掉；選擇輸出結果 |
+| `src/mdu/mul.sv` | 新增一個 `XqRoundE` 輸入（見下方 `xqrq`） |
+| `src/mdu/xqunit.sv`（新檔） | `xqtest`、`xqmac8`、`xqrq` 的資料路徑 |
+
+#### Decoder：讓 pipeline 把自訂指令當成乘法指令
+
+Wally 的 decoder 是一個 `case(OpD)`，每種 opcode 對應一串 24 bit 的控制訊號。我們替 custom-0 加了一個 case，給它跟 `mul`/`div` **完全一樣的控制訊號**，其中最重要的三個：
+
+1. **`BaseRegWriteD = 1`**：要寫回 `rd`。
+2. **`ResultSrcD = 011`**：Writeback 階段選 MDU 的結果寫回。
+3. **`MDUD = 1`**：這是一條 MDU 指令。
+
+`MDUD = 1` 之後，controller 原本的這一行就會自動處理相依：
+
+```systemverilog
+assign MDUStallD = MDUE & MatchDE;   // Execute 階段是 MDU 指令，且下一條要讀它的 rd
+```
+
+也就是說，下一條指令如果馬上用到 `xqmac8` 或 `xqrq` 的結果，會停 1 個 cycle，之後從 Writeback 階段 forward 過去。**hazard unit 一行都沒改。**
+
+另外我們多拉了一條 `XqE` 訊號給 MDU。這條是必要的：MDU 本來只看 funct3 決定做哪種乘除法，而 `xqmac8`（funct3 = 001）與 `xqrq`（funct3 = 010）會跟 `mulh`、`mulhsu` 撞在一起。`XqE` 打一拍變成 `XqM` 之後，MDU 在 `XqM = 1` 時改選 `xqunit` 的結果。
+
+合法性的判斷也一併寫進 decoder：只有 funct7 = 0、funct3 是 000/001/010，而且這顆 CPU 是 64 bit、有乘法器時才算合法；其他情況照樣當成 illegal instruction。
+
+#### `xqmac8`：8 個乘法器加一棵加法樹
+
+```
+          Execute 階段                          Memory 階段
+rs1 ─┬─ 8 個有號 8×8 乘法器 ─ [16 bit 暫存器 ×8] ─ 三層加法樹 ─ sign-extend ─→ rd
+rs2 ─┘                                           (17 → 18 → 19 bit)
+```
+
+1. **Execute 階段**：用 generate 複製 8 份有號 8×8 乘法器，每個 lane 從 `rs1`、`rs2` 各取一個 byte。運算元必須宣告成 `signed`，否則 −1 會被當成 255。每個乘積在 −16,256 到 +16,384 之間，放得進 16 bit，存進暫存器帶到下一級。
+2. **Memory 階段**：兩兩相加，3 層加完。每加一層多 1 bit，8 個乘積的總和在 −130,048 到 +131,072 之間，需要 19 bit；最後 sign-extend 到 64 bit。
+
+時序刻意跟 `mul` 一樣是 2 個 cycle，所以能直接沿用 `mul` 的 stall 與 forwarding。
+
+#### `xqrq`：共用 MDU 的乘法器
+
+```
+              Execute 階段                                     Memory 階段
+acc ─ << left ─┐                                         ┌─ >>> 31、溢位飽和
+               ├─ mux ─ 64×64 乘法器 ─ [部分積暫存器] ─ 加總 ─┤─ 捨入右移
+multiplier ────┘             ↑ +2^30                     ├─ + offset
+                                                         └─ clamp ─→ rd
+descriptor[31:0] ────────────────── [暫存器] ─────────────┘
+```
+
+1. **Execute 階段**：`xqunit` 先算出 `x = int32(acc << left)`（跟 TFLM 一樣在 int32 裡環繞），和 sign-extend 過的 `multiplier` 經過一個 mux 送進原本的乘法器，乘法器的 funct3 強制設成 000（一般的 `mul`）。descriptor 的低 32 bit（shift、offset、min、max）存進暫存器帶到下一級。
+2. **把捨入常數併進乘法器**：gemmlowp 的 `SaturatingRoundingDoublingHighMul` 在除以 2^31 之前要加一個 nudge（2^30）。我們發現 Wally 乘法器的第 4 個部分積 `PP4E` 在一般 `mul` 時第 30 bit 一定是 0，於是新增 `XqRoundE` 輸入，`xqrq` 時把這個 bit 設成 1。乘法器加總部分積時就順便把 2^30 加進去，輸出直接是 `x·multiplier + 2^30`，**Memory 階段省掉一個 64 bit 加法器**。
+3. **Memory 階段**：
+   1. **高位乘法**：`v = (x·multiplier + 2^30) >>> 31`。gemmlowp 的定義是正數加 2^30、負數加 1 − 2^30，再除以 2^31 往零截斷；我們推導後發現正負兩種情況整理起來都等於這一行，所以硬體只要一個算術右移。唯一會溢位的輸入是 `x = multiplier = INT32_MIN`，用乘積最高兩個 bit 是否不同來偵測，結果飽和成 INT32_MAX。
+   2. **捨入右移**：`(v + 2^(right−1) − (v<0)) >>> right`，也就是四捨五入、遇到一半時遠離零；`right = 0` 時不變。
+   3. **加 offset、clamp**：offset 在 int32 裡相加（溢位時環繞），先 clamp 下界再 clamp 上界，最後 sign-extend 到 64 bit。
+
+> 寫 RTL 之前，我們先在 x86 上把這套硬體算法跟 Spike 的 `xqrq.h` 比對了 **2.04 億筆**輸入（shift 在 [−31, 30]），沒有任何一筆不同，確定算法本身正確後才開始寫 RTL。
+
+#### 合法的 shift 範圍
+
+`xqrq` 定義在 shift ∈ [−31, 30]，這正是 TFLM 會產生的範圍。超出這個範圍的行為在 Spike（C 語言的位移超過寬度）與硬體上都沒有定義，測試也只涵蓋這個範圍。
+
+### 10.3 RTL 驗證
+
+| 測試 | 位置 | 測什麼 | 預期輸出 | VCS 時間 |
+|:--|:--|:--|:--|--:|
+| `t_xqtest` | `tflm/wally/t_xqtest.c` | **接線**：`xqtest` 的基本加法、緊接著使用結果的相依指令、與 `mul` 交錯、結果存回記憶體、迴圈 | `ALL OK` | 短 |
+| `t_mul` | `tflm/wally/t_mul.c` | **共用乘法器後，原本的乘法還對不對**：`mul`/`mulh`/`mulhsu`/`mulhu`/`mulw` 各 525 組（15×15 個邊界值 + 300 組亂數），期望值在 x86 上用 `__int128` 算好；每組另外在乘法前面插一條 `xqrq`，確認 2^30 不會漏到下一條乘法 | `pass=3675 fail=0` | 數分鐘 |
+| `t_xqmac8` | `tflm/bare/t_xqmac8.c` | **`xqmac8` 的語意**：與期中的 Spike 測試相同的 25 筆 directed 加 10,000 筆 randomized | `pass=10025 fail=0` | 1,165 秒 |
+| `t_xqrq` | `tflm/wally/t_xqrq.c` | **`xqrq` 的語意**：與期中 `bare/t_xqrq.cc` 相同的 37 筆 directed 與同一個亂數種子的 10,000 筆，另外加 2 筆 `multiplier = INT32_MIN` 的溢位特例 | `pass=10039 fail=0` | 約 10 分鐘 |
+
+```bash
+cd ~/ca-project/wally-work
+CFLAGS="-march=rv64imc_zicsr -mabi=lp64 -mcmodel=medany -O2 -nostdlib -nostartfiles \
+        -ffreestanding -fno-tree-loop-distribute-patterns -DPLAT_WALLY \
+        -T <repo>/tests/env/link.ld"
+
+riscv64-unknown-elf-gcc $CFLAGS <repo>/tflm/wally/t_xqtest.c -o t_xqtest.elf
+riscv64-unknown-elf-gcc $CFLAGS <repo>/tflm/bare/t_xqmac8.c  -o t_xqmac8.elf
+riscv64-unknown-elf-gcc $CFLAGS <repo>/tflm/wally/t_xqrq.c   -o t_xqrq.elf
+riscv64-unknown-elf-gcc $CFLAGS <repo>/tflm/wally/t_mul.c    -o t_mul.elf
+
+for t in t_xqtest t_mul t_xqmac8 t_xqrq; do
+  wsim rv64gc $PWD/$t.elf --sim vcs > ${t}_vcs.log 2>&1
+  grep -E "pass=|ALL OK|succeeded|FAIL" ${t}_vcs.log
+done
+```
+
+幾個值得說明的地方：
+
+1. **`t_xqrq` 的 golden 從哪來**：期中的 `t_xqrq.cc` 直接呼叫 TFLM 本體的 `MultiplyByQuantizedMultiplier`，需要 C++ 與 TFLM 的標頭檔。Wally 版為了跟 `t_xqmac8` 一樣用一行 gcc 就能編，golden 改成 Spike `xqrq.h` 的逐行轉錄。因為 Spike 的實作在期中已經對 TFLM 驗證過（10,037 筆全過），所以這裡等於間接對 TFLM 驗證。
+2. **多出來的 2 筆**：TFLM 產生的 multiplier 一定是正數，所以期中的 37 筆裡沒有 `multiplier = INT32_MIN`。但這是 `SaturatingRoundingDoublingHighMul` 唯一會溢位的輸入，硬體要照語意處理，所以 Wally 版特別補上這兩筆。
+3. **`t_mul` 為什麼重要**：`xqrq` 動到了 Wally 原本的乘法器，就要確認原本的乘法沒有被弄壞。事實上 `mul.sv` 的第一版就寫錯了：加 `XqRoundE` 時位寬多了 1 bit，`xqrq` 本身完全正確，但 `mulhu` 的高位會錯。這是 Verilator lint 的警告抓到的，修掉之後才補上 `t_mul`。
+
+#### 測試真的抓得到錯嗎
+
+只看「全部通過」還不夠，測試也可能根本測不出錯。所以我們故意把 RTL 改壞，確認每一種錯都會被抓到：
+
+| 故意改壞的地方 | 抓到的測試 | 結果 |
+|:--|:--|:--|
+| `xqmac8` 改成無號乘法 | `t_xqmac8` | 9,994 筆失敗 |
+| 拿掉 2^30 nudge | `t_xqrq` | 失敗 |
+| 拿掉 INT32_MIN 的溢位飽和 | `t_xqrq` | 失敗（補上 2 筆特例後才抓得到） |
+| 捨入改成遇到一半一律進位 | `t_xqrq` | 失敗 |
+| 拿掉 `acc << left` | `t_xqrq` | 失敗 |
+| `mul.sv` 位寬多 1 bit | `t_mul` | 296 筆失敗 |
+
+另外用 Verilator 的 `-Wall` 對 rv64gc、rv64i、rv32gc、rv32i、rv32e 五種 config 做 lint，全部沒有警告，確認沒有乘法器、或 32 bit 的 config 也能正常產生硬體。
+
+> 功能驗證是在 RTL 層級完成的；合成出來的 netlist 只用來量面積與時脈，沒有做 gate-level 模擬。
+
+### 10.4 Kernel cycle 量測
+
+#### 怎麼量
+
+`bare/Makefile` 的 `bench_wally_run` 會用 `-DPLAT_WALLY -DBENCH_QUICK` 編譯 microbenchmark，然後用 VCS 在 Wally 上執行。跟 Spike 版的 `bench_run` 一樣，每個 case 都在同一支程式裡跑 TFLM 參考 kernel 與我們的 kernel，逐 byte 比對輸出，並用 `rdinstret` 與 `rdcycle` 同時量指令數與 cycle。
+
+```bash
+cd <repo>/tflm
+
+# B1：在未修改的 Wally 上跑
+export WALLY=$HOME/ca-project/cvw-base
+nohup make -C bare CONFIG=B1 bench_wally_run > bench_B1_wally.log 2>&1 &
+
+# X1、X2：在加了自訂指令的 Wally 上跑
+export WALLY=$HOME/ca-project/cvw
+nohup make -C bare CONFIG=X1 bench_wally_run > bench_X1_wally.log 2>&1 &
+nohup make -C bare CONFIG=X2 bench_wally_run > bench_X2_wally.log 2>&1 &
+```
+
+每個配置大約跑 9 分鐘（VCS CPU 時間 517 秒）。
+
+#### 為什麼用縮小的形狀
+
+RTL 模擬非常慢，VCS 大約每秒只能跑 5 千條指令。用 §6.5 的完整形狀，第一個 case 跑了 20 分鐘都還沒結束；整個 X2 模型（14 億條指令）要跑約 3 天，B1（40 億條）約 9 天。所以 RTL 上只跑縮小形狀的代表性 kernel，channel 數取自模型，空間大小縮小：
+
+| case | 形狀 | 工作量 |
+|:--|:--|:--|
+| 1×1 conv（K 大） | 2×2×192 → 2×2×64 | 49,152 MAC |
+| 1×1 conv（中段） | 4×4×48 → 4×4×48 | 36,864 MAC |
+| depthwise 3×3 | 8×8×48 | 27,648 MAC |
+| requantize | 5,000 個輸出元素 | |
+
+整個模型的指令數仍然以 §6 的 Spike 數字為準。
+
+#### 結果
+
+B1 在未修改的 Wally 上量，X1、X2 在加了自訂指令的 Wally 上量。所有 case 的輸出都與 TFLM 參考 kernel 位元一致。
+
+| case | 實作 | 指令數 | cycle | cycle / 工作單位 | CPI |
+|:--|:--|--:|--:|--:|--:|
+| 1×1 2×2×192→64 | TFLM 參考 | 511,707 | 516,908 | 10.516 | 1.010 |
+| | B1 | 410,571 | 415,127 | 8.445 | 1.011 |
+| | X1 | 71,915 | 76,355 | 1.553 | 1.061 |
+| | **X2** | 61,072 | **62,953** | **1.280** | 1.030 |
+| 1×1 4×4×48→48 | TFLM 參考 | 429,090 | 440,664 | 11.953 | 1.026 |
+| | B1 | 346,898 | 355,451 | 9.642 | 1.024 |
+| | X1 | 91,250 | 98,102 | 2.661 | 1.075 |
+| | **X2** | 57,010 | **60,348** | **1.637** | 1.058 |
+| depthwise 8×8×48 3×3 | TFLM 參考 | 708,298 | 746,689 | 27.006 | 1.054 |
+| | B1 | 548,196 | 621,083 | 22.463 | 1.133 |
+| | X1（程式同 B1） | 548,196 | 608,073 | 21.993 | 1.109 |
+| | **X2** | 390,861 | **419,629** | **15.177** | 1.073 |
+| requantize | 軟體 | 267,436 | 313,789 | 62.757 / 輸出 | 1.173 |
+| | **`xqrq`** | 55,014 | **70,062** | **14.012 / 輸出** | 1.273 |
+
+（TFLM 參考列取自 B1 那次；requantize 的軟體列取自 X2 那次。）
+
+加速比：
+
+| case | X1 / B1 指令 | X1 / B1 cycle | X2 / X1 指令 | X2 / X1 cycle | **X2 / B1 cycle** |
+|:--|--:|--:|--:|--:|--:|
+| 1×1 K=192 | 5.71x | 5.44x | 1.18x | 1.21x | **6.59x** |
+| 1×1 K=48 | 3.80x | 3.62x | 1.60x | 1.63x | **5.89x** |
+| depthwise | — | — | 1.40x | 1.45x | **1.48x** |
+| requantize | | | 4.86x | 4.48x | |
+
+#### 數據分析
+
+1. **ISA 改善與微架構改善不一樣**：X1 的指令加速比 cycle 加速大（K=192：5.71x vs 5.44x），CPI 從 1.011 升到 1.061。原因不是 `xqmac8` 造成 stall，而是指令數變成原本的 1/5，而 cycle 減指令數的「額外 cycle」幾乎沒變（B1 4,556、X1 4,440），分母變小、佔比就變大了。
+2. **X2 反過來，cycle 加速比指令加速大**（K=48：1.63x vs 1.60x；depthwise：1.45x vs 1.40x）。被 `xqrq` 取代的軟體再量化本身 CPI 就高（約 1.17，裡面有 `mulh` 結果馬上被用到的 stall 和大量分支），換成一條指令後省下的 cycle 比省下的指令還多。額外 cycle 也跟著大幅下降：K=192 從 4,440 降到 1,881，depthwise 從 59,877 降到 28,768。
+3. **requantize 的 CPI 1.27**：每個輸出多出約 3 個 cycle，其中 2 個 cycle 來自反組譯看到的兩個 stall（`ld` 緊接 `xqrq` 的 load-use stall、`xqrq` 緊接 `addw` 的 MDU stall），剩下約 1 個 cycle 的來源還沒查出來。這個迴圈裡的 `addw` 是 benchmark 用來算 checksum 的，實際 kernel 不會這樣寫。
+4. **佈局效應**：depthwise 在 B1 與 X1 的程式碼完全相同（548,196 條），cycle 卻差了 2%；TFLM 參考的 cycle 在三次量測之間也有約 1% 的浮動。這來自整支程式在記憶體中的位置不同（對齊、cache、分支預測），所以我們只拿同一次量測裡的數字互相比較。
+
+#### 反組譯：`xqmac8` 會不會 stall
+
+`xqmac8` 的結果要 2 個 cycle 才出來，下一條指令如果馬上用到就會停 1 個 cycle。我們反組譯 X1 的 1×1 conv 內層迴圈：
+
+```
+ld     a5, 0(a4)         # 8 個 weight
+addi   a4, a4, 8
+ld     a3, 0(a2)         # 8 個 activation
+addi   a2, a2, 8
+xqmac8 a3, a3, a5        # Σ w·a
+xqmac8 a5, a5, s7        # Σ w（s7 = 0x0101010101010101）
+add    a6, a6, a3        # 累加 Σ w·a
+add    a0, a0, a5        # 累加 Σ w
+bne    a4, s6, loop
+```
+
+每條 `xqmac8` 跟用到它結果的 `add` 中間都隔了一條指令，兩條 `xqmac8` 剛好互相填補對方的空檔；`ld` 與使用它的指令也隔了一條。編譯器自然排成這樣，**不需要手動調整，內層迴圈沒有任何 stall**。
+
+`xqrq` 就沒這麼幸運：1×1 conv 每個輸出的 `xqrq` 下一條就是 `sb`；depthwise 展開的 8 條 `xqrq` 裡有 3 條下一條就是 `sb`，另有 3 條的 descriptor 是前一條 `ld` 剛載入的。這些 stall 加起來約佔 kernel cycle 的 1%，不值得為它改 pipeline 或手動重排。
+
+> GNU objdump 不認得自訂指令，會把它們顯示成 `.insn 4, 0x...`。辨認方式：opcode 是 `0x0b`，funct3 = 1 是 `xqmac8`、2 是 `xqrq`。
+
+### 10.5 合成
+
+#### 課程的合成 config 沒有 MDU
+
+課程 tutorial 用的 config 是 `syn_sram_rv64gc_noAtomic`，但它一路從 `syn_sram_rv64gc_noMulDiv` 衍生下來，**`M_SUPPORTED` 與 `ZMMUL_SUPPORTED` 都是 0**。Wally 只在有乘法器時才會產生 MDU，所以用這個 config 合成，整個 MDU 連同 `xqmac8`、`xqrq` 都不存在，baseline 與我們的版本會合出一模一樣的結果。
+
+因此我們在 `config/derivlist.txt` 新增了 `syn_sram_rv64imc`：
+
+```
+deriv syn_sram_rv64imc syn_sram_rv64gc_noFPU
+ZAAMO_SUPPORTED     0
+ZALRSC_SUPPORTED    0
+ZBA_SUPPORTED       0
+...（ZBB、ZBS、ZBC、ZBKB、ZBKC、ZBKX、ZKND、ZKNE、ZKNH、ZICOND、ZCB 同樣設為 0）
+```
+
+跟 tutorial 的 config 比：
+
+1. **一樣的地方**：cache（I/D 各 16 KB、4-way）、分支預測器、SRAM 完全相同，所以 tutorial 提供的 SRAM 對應可以直接用；atomic 也一樣關掉。
+2. **不一樣的地方**：保留 M（乘法器），並額外關掉 B、K（含 AES 加密單元）、Zicond、Zcb，讓核心更接近我們的目標 RV64IMC，面積增加的比例才有意義。
+
+#### 其他合成設定
+
+1. **SRAM**：cache 與分支預測器裡的記憶體用 SAED32 的 SRAM macro 拼出來。SAED32 只提供幾種固定大小的 macro，例如 cache 要 64×128 bit，但 macro 只有 64×8，就把 16 個並排；分支目標表要 1024×68 bit，就用 128×32 的 macro 疊 8 組、每組並排 3 個。這 4 個對應沿用 tutorial 提供的程式碼，但 `else` 分支保留 cvw 原本的寫法，因為 tutorial 的版本少了幾個 port。
+2. **合成腳本**：`synthDC/.synopsys_dc.setup` 與 `synthDC/scripts/synth.tcl` 使用課程提供的版本，開啟 NTHUCAD 的路徑設定。
+3. **合成範圍**：合成的是 `wallypipelinedcore`，也就是 core 本身（含 cache 與分支預測器），不含 uncore 與 main memory。main memory 在 RTL 模擬裡本來就是一個行為模型。
+
+#### 執行
+
+```bash
+export SAED32=/theda21_2/SAED32_EDK/SAED32_EDK_2025
+for f in 450 500 1000; do
+  for d in cvw-base cvw; do
+    ( export WALLY=$HOME/ca-project/$d
+      cd $WALLY && derivgen.pl          # 產生 config/deriv/（不在 git 裡）
+      cd $WALLY/synthDC
+      nohup make synth DESIGN=wallypipelinedcore CONFIG=syn_sram_rv64imc TECH=saed32psyn \
+        FREQ=$f USESRAM=1 MAXOPT=1 SAIFPOWER=0 > synth_${d}_$f.log 2>&1 & )
+  done
+done
+```
+
+> **兩邊的 `WALLY` 一定要分開設**：`wrapperGen.py` 是用 `$WALLY/src` 去找 core 的原始碼，設錯會兩邊都合到同一份 RTL。
+
+每次合成約 67 分鐘。結果放在 `synthDC/runs/` 底下，資料夾名稱包含頻率與 git hash，baseline 與我們的版本不會互相覆蓋。
+
+#### 結果
+
+面積單位 µm²。Fmax = 1000 / (週期 − slack) MHz；slack 為正時 DC 達標後就不再繼續加速，算出來的是下限。
+
+| 目標頻率 | 版本 | 組合邏輯 | 暫存器 | 邏輯合計 | SRAM macro | 總面積 | slack (ns) | Fmax |
+|--:|:--|--:|--:|--:|--:|--:|--:|--:|
+| 450 MHz | baseline | 252,344 | 76,841 | 329,185 | 3,046,655 | 3,375,840 | +0.000015 | ≥ 450 |
+| | 自訂指令 | 256,432 | 78,281 | 334,713 | 3,046,655 | 3,381,368 | 0.000000 | ≥ 450 |
+| 500 MHz | baseline | 255,213 | 76,741 | 331,954 | 3,046,655 | 3,378,609 | −0.051470 | 487.5 |
+| | 自訂指令 | 271,804 | 78,364 | 350,168 | 3,046,655 | 3,396,823 | −0.051365 | 487.5 |
+| 1000 MHz | baseline | 260,537 | 77,023 | 337,560 | 3,046,655 | 3,384,215 | −1.067855 | 483.6 |
+| | 自訂指令 | 268,340 | 79,927 | 348,267 | 3,046,655 | 3,394,923 | −1.103803 | 475.3 |
+
+加上自訂指令後的面積增加：
+
+| 目標頻率 | 邏輯面積 | 總面積（含 SRAM） |
+|--:|--:|--:|
+| **450 MHz（兩邊都達標）** | **+5,528（+1.68%）** | **+0.16%** |
+| 500 MHz | +18,214（+5.49%） | +0.54% |
+| 1000 MHz | +10,707（+3.17%） | +0.32% |
+
+#### 數據分析
+
+1. **原版 Wally 在 SAED32 上本來就跑不到 1 GHz**：課程 tutorial 用 `FREQ=1000` 是為了逼 DC 盡全力最佳化，再用 slack 反推實際能跑多快。未修改的 Wally 實際約 484 MHz，最長路徑是 cache SRAM 的讀取。
+2. **Fmax 沒有下降**：在 1000 MHz 的目標下，我們的版本慢了 1.7%，最長路徑變成乘法器（終點是乘法器的部分積暫存器 `PP1M`），因為 `xqrq` 共用乘法器，在前面多了一級 mux。但在接近實際頻率的 500 MHz 目標下重新合成，兩邊的 slack 只差 0.0001 ns，**Fmax 都是 487.5 MHz**。1000 MHz 那 1.7% 是在達不到的目標下，DC 每次最佳化結果不同所造成的變動。
+3. **面積採用 450 MHz 的數字**：面積增加會隨合成目標在 1.7% 到 5.5% 之間變動。目標設得太高時，DC 為了拚時脈會把 cell 換成大顆的，兩個版本換的量又不一致；500 MHz 時兩邊都只差一點點沒達標，這個效應最明顯。450 MHz 兩邊都達標，比較的是設計本身的成本。
+4. **SRAM 佔總面積約 90%**：兩個版本的 SRAM 完全相同，所以含 SRAM 的總面積只增加 0.16%；只看邏輯則是 1.68%，這比較能反映自訂指令本身的代價。
+5. **共用乘法器的取捨**：`xqrq` 共用 MDU 的 64×64 乘法器，省下了一顆 32×32 乘法器的面積；代價只是乘法器前面多一級運算元 mux，而在 500 MHz 的合成結果裡，這一級 mux 沒有影響 Fmax。
+
+#### speedup / area
+
+兩個版本的 Fmax 相同，所以時間加速就等於 cycle 加速（X2 跑在加了自訂指令的 Wally 上，B1 跑在原版 Wally 上）。面積比取 450 MHz：
+
+| kernel | cycle 加速 | ÷ 邏輯面積比 1.0168 | ÷ 總面積比 1.0016 |
+|:--|--:|--:|--:|
+| 1×1 K=192 | 6.59x | **6.49** | 6.58 |
+| 1×1 K=48 | 5.89x | **5.79** | 5.88 |
+| depthwise | 1.48x | **1.46** | 1.48 |
+| requantize（`xqrq` vs 軟體） | 4.48x | **4.40** | 4.47 |
+
+### 10.6 記憶體使用的變化
+
+§6.1 的 `.text` 已經列出程式碼大小；這裡補上靜態資料（`.bss`）的變化，這也是自訂指令的代價之一：
+
+| 配置 | `.text` | `.rodata` | `.bss` |
+|:--|--:|--:|--:|
+| B0 | 121,782 | 5,608,428 | 1,757,216 |
+| B1 | 116,912 | 5,608,396 | 1,757,216 |
+| X1 | 117,078 | 5,608,396 | 2,166,816 |
+| X2 | 116,466 | 5,608,396 | 2,191,392 |
+
+1. **X1 多了 409,600 byte**：`conv_xq.cc` 的 `g_wbuf`。`xqmac8` 需要把 weight 重新排列成每 8 個一組的交錯格式，初始化時排一次，存在這個靜態 buffer。
+2. **X2 再多 24,576 byte**：`g_rq_conv` 與 `g_rq_dw` 各存 1,536 個 64 bit 的 `xqrq` descriptor，每個輸出 channel 一個。
+3. **`.rodata`** 主要是模型本身，四個配置相同。
+
+### 10.7 期末結論與下一個瓶頸
+
+#### 結論
+
+1. **自訂指令真的帶來 cycle 的加速**：在 CV-Wally 的 RTL 上，X2 相對 B1 的 1×1 conv 快了 6.59x / 5.89x、depthwise 快了 1.48x、再量化快了 4.48x，而且 `xqmac8` 在內層迴圈完全沒有造成 stall。
+2. **硬體代價很小**：邏輯面積增加 1.68%（含 SRAM 只有 0.16%），Fmax 維持在 487.5 MHz。
+3. **把兩條指令放進 MDU 是正確的選擇**：decoder 只要把它們當成乘法指令，stall、forwarding、寫回全部沿用；`xqrq` 共用乘法器、捨入常數併進部分積，省下一顆乘法器和一個 64 bit 加法器。
+
+#### 下一個瓶頸
+
+1. **3×3 stem conv**：§6.3 已經看到它在 X2 佔了 37.2% 的指令，卻只有 2.81% 的 MAC。這是軟體問題，結構上同樣可以改寫成用 `xqmac8`。
+2. **depthwise conv**：RTL 上只快了 1.48x，遠低於 1×1 conv。depthwise 不沿 channel 加總，無法使用 `xqmac8`，目前只有 `xqrq` 幫得上忙。
+3. **1×1 conv 內層迴圈的位址與迴圈指令**：上面的反組譯裡，9 條指令有 2 條 `addi` 只是在移動指標、1 條 `bne` 是迴圈控制，真正在做運算的只有 2 條 `xqmac8` 和 2 條 `add`。對應規格書的 Post-Increment Load（把 `ld` 與 `addi` 合併）與 Hardware Loops（拿掉 `bne`）。其中 Post-Increment Load 需要一次寫回兩個暫存器（讀到的資料與新的指標），而 Wally 的暫存器檔只有一個寫入埠，跟我們當初把 `xqmac8` 改成不累加、避免第三個讀取埠是同一類的取捨。

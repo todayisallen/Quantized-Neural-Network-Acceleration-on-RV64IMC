@@ -1,0 +1,754 @@
+diff --git a/config/derivlist.txt b/config/derivlist.txt
+index 83df7dd..467e9a1 100644
+--- a/config/derivlist.txt
++++ b/config/derivlist.txt
+@@ -177,6 +177,25 @@ deriv syn_sram_rv64gc_noAtomic syn_sram_rv64gc_noMulDiv
+ ZAAMO_SUPPORTED     0
+ ZALRSC_SUPPORTED    0
+ 
++# Term project (xqmac8/xqrq): like syn_sram_rv64gc_noAtomic, but keeps M (the MDU holds
++# the custom instructions) and also drops the B, K, Zicond and Zcb extensions so the core
++# is close to the RV64IMC target ISA. Same caches and SRAM macros as syn_sram_rv64gc.
++deriv syn_sram_rv64imc syn_sram_rv64gc_noFPU
++ZAAMO_SUPPORTED     0
++ZALRSC_SUPPORTED    0
++ZBA_SUPPORTED       0
++ZBB_SUPPORTED       0
++ZBS_SUPPORTED       0
++ZBC_SUPPORTED       0
++ZBKB_SUPPORTED      0
++ZBKC_SUPPORTED      0
++ZBKX_SUPPORTED      0
++ZKND_SUPPORTED      0
++ZKNE_SUPPORTED      0
++ZKNH_SUPPORTED      0
++ZICOND_SUPPORTED    0
++ZCB_SUPPORTED       0
++
+ # Divider variants to check logical correctness
+ 
+ deriv div_2_1_rv32gc    rv32gc
+@@ -1687,4 +1706,4 @@ ICACHE_LINELENINBITS   32'd256
+ 
+ derive rv32gc_novm_cache_4way_64KB_512Bline  rv32gc_novm_cache_4way_64KB_256Bline
+ DCACHE_LINELENINBITS   32'd512
+-ICACHE_LINELENINBITS   32'd512
++ICACHE_LINELENINBITS   32'd512
+\ No newline at end of file
+diff --git a/src/generic/mem/ram1p1rwbe_64x128.sv b/src/generic/mem/ram1p1rwbe_64x128.sv
+index 8fcad1e..5bc3e82 100644
+--- a/src/generic/mem/ram1p1rwbe_64x128.sv
++++ b/src/generic/mem/ram1p1rwbe_64x128.sv
+@@ -26,6 +26,16 @@ module ram1p1rwbe_64x128(
+ 
+   // replace "generic64x128RAM" with "TS1N..64X128.." module from your memory vendor
+   // generic64x128RAM sramIP (.CLK, .CEB, .WEB, .A, .D, .BWEB, .Q);
++`ifdef SAED32_SRAM
++  // SAED32: one 64x8 macro per byte to preserve byte-write enables
++  genvar i;
++  for (i = 0; i < 16; i++) begin : sram_byte
++    SRAM1RW64x8 sramIP(
++      .A(A), .CE(CLK), .WEB(WEB | BWEB[i*8]), .OEB(1'b0), .CSB(CEB),
++      .I(D[i*8 +: 8]), .O(Q[i*8 +: 8]));
++  end
++`else
+   TS1N28HPCPSVTB64X128M4SW sramIP(.CLK, .CEB, .WEB, .A, .D, .BWEB, .Q);
++`endif
+ 
+-endmodule
++endmodule
+\ No newline at end of file
+diff --git a/src/generic/mem/ram1p1rwbe_64x44.sv b/src/generic/mem/ram1p1rwbe_64x44.sv
+index aca23dc..7e6e61f 100644
+--- a/src/generic/mem/ram1p1rwbe_64x44.sv
++++ b/src/generic/mem/ram1p1rwbe_64x44.sv
+@@ -26,6 +26,21 @@ module ram1p1rwbe_64x44(
+ 
+   // replace "generic64x44RAM" with "TS1N..64X44.." module from your memory vendor
+   // generic64x44RAM sramIP (.CLK, .CEB, .WEB, .A, .D, .BWEB, .Q);
++`ifdef SAED32_SRAM
++  // SAED32: six 64x8 macros per word (44 bits padded to 48); one byte-write enable per macro
++  logic [47:0] DPad;
++  logic [47:0] QPad;
++
++  assign DPad = {4'b0, D};
++  assign Q = QPad[43:0];
++  genvar i;
++  for (i = 0; i < 6; i++) begin : sram_byte
++    SRAM1RW64x8 sramIP(
++      .A(A), .CE(CLK), .WEB(WEB | BWEB[i*8]), .OEB(1'b0), .CSB(CEB),
++      .I(DPad[i*8 +: 8]), .O(QPad[i*8 +: 8]));
++  end
++`else
+   TS1N28HPCPSVTB64X44M4SW sramIP(.CLK, .CEB, .WEB, .A, .D, .BWEB, .Q);
++`endif
+ 
+-endmodule
++endmodule
+\ No newline at end of file
+diff --git a/src/generic/mem/ram2p1r1wbe_1024x68.sv b/src/generic/mem/ram2p1r1wbe_1024x68.sv
+index f92834b..7c36e7d 100644
+--- a/src/generic/mem/ram2p1r1wbe_1024x68.sv
++++ b/src/generic/mem/ram2p1r1wbe_1024x68.sv
+@@ -34,8 +34,48 @@ module ram2p1r1wbe_1024x68(
+   // replace "generic1024x68RAM" with "TSDN..1024X68.." module from your memory vendor
+   // generic1024x68RAM sramIP (.CLKA, .CLKB, .CEBA, .CEBB, .WEBA, .WEBB,
+   //          .AA, .AB, .DA, .DB, .BWEBA, .BWEBB, .QA, .QB);
++`ifdef SAED32_SRAM
++  // SAED32: eight depth banks x three 32-bit width slices of 128x32 macros (1024x96 physical)
++  logic [95:0] DAPad, DBPad, BWEBAPad, BWEBBPad;
++  logic [95:0] QABank [0:7];
++  logic [95:0] QBBank [0:7];
++  logic [95:0] QAPad, QBPad;
++  logic [2:0]  AABankQ, ABBankQ;
++
++  assign DAPad     = {28'b0, DA};
++  assign DBPad     = {28'b0, DB};
++  assign BWEBAPad  = {28'b0, BWEBA};
++  assign BWEBBPad  = {28'b0, BWEBB};
++  assign QAPad     = QABank[AABankQ];
++  assign QBPad     = QBBank[ABBankQ];
++  assign QA        = QAPad[67:0];
++  assign QB        = QBPad[67:0];
++
++  always_ff @(posedge CLKA)
++    if (!CEBA) AABankQ <= AA[9:7];
++  always_ff @(posedge CLKB)
++    if (!CEBB) ABBankQ <= AB[9:7];
++
++  genvar bank, slice;
++  for (bank = 0; bank < 8; bank++) begin : depth_bank
++    localparam logic [2:0] BANK_ID = bank;
++    for (slice = 0; slice < 3; slice++) begin : width_slice
++      SRAM2RW128x32 sramIP(
++        .A1(AA[6:0]), .A2(AB[6:0]), .CE1(CLKA), .CE2(CLKB),
++        .WEB1(WEBA | ~(|BWEBAPad[slice*32 +: 32])),
++        .WEB2(WEBB | ~(|BWEBBPad[slice*32 +: 32])),
++        .OEB1(1'b0), .OEB2(1'b0),
++        .CSB1(CEBA | (AA[9:7] != BANK_ID)),
++        .CSB2(CEBB | (AB[9:7] != BANK_ID)),
++        .I1(DAPad[slice*32 +: 32]), .I2(DBPad[slice*32 +: 32]),
++        .O1(QABank[bank][slice*32 +: 32]),
++        .O2(QBBank[bank][slice*32 +: 32]));
++    end
++  end
++`else
+   TSDN28HPCPA1024X68M4MW sramIP(.CLKA, .CLKB, .CEBA, .CEBB, .WEBA, .WEBB,
+     .AA, .AB, .DA, .DB, .BWEBA, .BWEBB, .QA, .QB,
+     .RTSEL(2'b01), .WTSEL(2'b01), .VG(1'b1), .VS(1'b1)); // timing and voltage settings required by the datasheet
++`endif
+ 
+-endmodule
++endmodule
+\ No newline at end of file
+diff --git a/src/generic/mem/ram2p1r1wbe_64x32.sv b/src/generic/mem/ram2p1r1wbe_64x32.sv
+index cbe48c3..d6da134 100644
+--- a/src/generic/mem/ram2p1r1wbe_64x32.sv
++++ b/src/generic/mem/ram2p1r1wbe_64x32.sv
+@@ -34,7 +34,35 @@ module ram2p1r1wbe_64x32(
+   // replace "generic64x32RAM" with "TSDN..64X32.." module from your memory vendor
+   // generic64x32RAM sramIP (.CLKA, .CLKB, .CEBA, .CEBB, .WEBA, .WEBB,
+   //        .AA, .AB, .DA, .DB, .BWEBA, .BWEBB, .QA, .QB);
++`ifdef SAED32_SRAM
++  // SAED32: sixteen 64x4 dual-port macros, 2 data bits used in each
++  genvar i;
++  for (i = 0; i < 16; i++) begin : sram_lane
++    logic [3:0] O1, O2;
++
++    SRAM2RW64x4 sramIP (
++      .A1   (AA),
++      .A2   (AB),
++      .CE1  (CLKA),
++      .CE2  (CLKB),
++      .WEB1 (WEBA | ~(|BWEBA[i*2 +: 2])),
++      .WEB2 (WEBB | ~(|BWEBB[i*2 +: 2])),
++      .OEB1 (1'b0),
++      .OEB2 (1'b0),
++      .CSB1 (CEBA),
++      .CSB2 (CEBB),
++      .I1   ({2'b0, DA[i*2 +: 2]}),
++      .I2   ({2'b0, DB[i*2 +: 2]}),
++      .O1   (O1),
++      .O2   (O2)
++    );
++
++    assign QA[i*2 +: 2] = O1[1:0];
++    assign QB[i*2 +: 2] = O2[1:0];
++  end
++`else
+   TSDN28HPCPA64X32M4MW sramIP(.CLKA, .CLKB, .CEBA, .CEBB, .WEBA, .WEBB,
+     .AA, .AB, .DA, .DB, .BWEBA, .BWEBB, .QA, .QB,
+     .RTSEL(2'b01), .WTSEL(2'b01), .VG(1'b1), .VS(1'b1)); // timing and voltage settings required by the datasheet
+-endmodule
++`endif
++endmodule
+\ No newline at end of file
+diff --git a/synthDC/.synopsys_dc.setup b/synthDC/.synopsys_dc.setup
+index 2f96421..ada2a5a 100644
+--- a/synthDC/.synopsys_dc.setup
++++ b/synthDC/.synopsys_dc.setup
+@@ -11,7 +11,6 @@ if { [info exists ::env(RISCV)] } {
+   set timing_lib ../addins
+ }
+ 
+-# TSMC library locations (SYN_pdk, SYN_TLU, SYN_MW, SYN_memory) come from the environment (site-setup.sh / site-setup.csh)
+ if {$tech == "sky130"} {
+     set s8lib $timing_lib/sky130_osu_sc_t12/12T_ms/lib
+     lappend search_path $s8lib
+@@ -19,20 +18,44 @@ if {$tech == "sky130"} {
+     set s9lib $timing_lib/sky90/sky90_sc/V1.7.4/lib
+     lappend search_path $s9lib
+ } elseif {$tech == "tsmc28"} {
+-    set s10lib $::env(SYN_pdk)/TSMCHOME/digital/Front_End/timing_power_noise/NLDM/tcbn28hpcplusbwp30p140_180a
++    set s10lib $SYN_pdk/TSMCHOME/digital/Front_End/timing_power_noise/NLDM/tcbn28hpcplusbwp30p140_180a
+     lappend search_path $s10lib
+ } elseif {$tech == "tsmc28psyn"} {
+-    set s10lib $::env(SYN_pdk)/TSMCHOME/digital/Front_End/timing_power_noise/NLDM/tcbn28hpcplusbwp30p140_180a
++    set s10lib $SYN_pdk/TSMCHOME/digital/Front_End/timing_power_noise/NLDM/tcbn28hpcplusbwp30p140_180a
+     lappend search_path $s10lib
+     set TLUPLUS true
+     set mw_logic1_net VDD
+     set mw_logic0_net VSS
+-    set CAPTABLE $::env(SYN_TLU)/1p8m/
+-    set MW_REFERENCE_LIBRARY $::env(SYN_MW)
++    set CAPTABLE $SYN_TLU/1p8m/
++    set MW_REFERENCE_LIBRARY $SYN_MW
+     set MW_TECH_FILE tcbn28hpcplusbwp30p140
+     set MIN_TLU_FILE $CAPTABLE/crn28hpc+_1p08m+ut-alrdl_5x1z1u_rcbest.tluplus
+     set MAX_TLU_FILE $CAPTABLE/crn28hpc+_1p08m+ut-alrdl_5x1z1u_rcworst.tluplus
+     set PRS_MAP_FILE $MW_REFERENCE_LIBRARY/astro_layername.map
++} elseif {$tech == "saed32" || $tech == "saed32psyn"} {
++    set saed_rvt_lib $::env(SAED32)/lib/stdcell_rvt/db_nldm
++    lappend search_path $saed_rvt_lib
++    set saed_sram_lib $::env(SAED32)/lib/sram/db_nldm
++    lappend search_path $saed_sram_lib
++    if {$tech == "saed32psyn"} {
++        set TLUPLUS true
++        set mw_logic1_net VDD
++        set mw_logic0_net VSS
++        # -- following is for EE Workstation --#
++        # set MW_REFERENCE_LIBRARY $::env(SAED32)/tech/milkyway
++        # set MW_TECH_FILE saed32nm_1p9m_mw
++        # set MIN_TLU_FILE $::env(SAED32)/tech/star_rcxt/saed32nm_1p9m_Cmin.tluplus
++        # set MAX_TLU_FILE $::env(SAED32)/tech/star_rcxt/saed32nm_1p9m_Cmax.tluplus
++        # set PRS_MAP_FILE $::env(SAED32)/tech/star_rcxt/saed32nm_tf_itf_tluplus.map
++
++        # -- NTHUCAD uncomment these and comment EE settings --#
++        set MW_REFERENCE_LIBRARY $::env(SAED32)/tech/tf
++        set MW_TECH_FILE saed32nm_1p9m
++        set MIN_TLU_FILE $::env(SAED32)/tech/starrc/min/saed32nm_1p9m_Cmin.tluplus
++        set MAX_TLU_FILE $::env(SAED32)/tech/starrc/max/saed32nm_1p9m_Cmax.tluplus
++        set PRS_MAP_FILE $::env(SAED32)/tech/starrc/saed32nm_tf_itf_tluplus.map
++        # -----------------------------------#
++    }
+ }
+ 
+ # Synthetic libraries
+@@ -48,21 +71,18 @@ if {$tech == "sky130"} {
+     lappend target_library $s9lib/scc9gena_tt_1.2v_25C.db
+ } elseif {$tech == "tsmc28"} {
+     lappend target_library $s10lib/tcbn28hpcplusbwp30p140tt0p9v25c.db
+-    # SRAM macro timing, so designs with USE_SRAM = 1 time through the caches
+-    if {[info exists ::env(SYN_memory)]} {
+-        foreach m {ts1n28hpcpsvtb64x128m4sw_180a/NLDM/ts1n28hpcpsvtb64x128m4sw ts1n28hpcpsvtb64x44m4sw_180a/NLDM/ts1n28hpcpsvtb64x44m4sw
+-                   tsdn28hpcpa1024x68m4mw_130a/NLDM/tsdn28hpcpa1024x68m4mw tsdn28hpcpa64x32m4mw_130a/NLDM/tsdn28hpcpa64x32m4mw} {
+-            lappend target_library $::env(SYN_memory)/${m}_tt0p9v25c.db
+-        }
+-    } elseif {[info exists ::env(CONFIGDIR)] && ![catch {exec grep -q {USE_SRAM *= *1} $::env(CONFIGDIR)/config.vh}]} {
+-        # without the macros, the caches of a USE_SRAM = 1 configuration would be unlinked black boxes
+-        puts "Error: SYN_memory is not set, so the SRAM macros of this USE_SRAM = 1 configuration cannot be linked"
+-        exit 1
+-    }
+ } elseif {$tech == "tsmc28psyn"} {
+     set mw_reference_library [list ]
+     lappend target_library $s10lib/tcbn28hpcplusbwp30p140tt0p9v25c.db
+     lappend mw_reference_library $MW_REFERENCE_LIBRARY/tcbn28hpcplusbwp30p140
++} elseif {$tech == "saed32" || $tech == "saed32psyn"} {
++    lappend target_library $saed_rvt_lib/saed32rvt_tt1p05v25c.db
++    lappend target_library $saed_sram_lib/saed32sram_tt1p05v25c.db
++    if {$tech == "saed32psyn"} {
++        set mw_reference_library [list \
++            $::env(SAED32)/lib/stdcell_rvt/milkyway/saed32nm_rvt_1p9m \
++            $::env(SAED32)/lib/sram/milkyway/SRAM32NM]
++    }
+ }
+ 
+ # Set up DesignWare cache read and write directories to speed up compile.
+@@ -74,10 +94,10 @@ lappend search_path ./scripts
+ lappend search_path ./hdl
+ lappend search_path ./mapped
+ if {($tech == "tsmc28psyn")} {
+-    lappend target_library $::env(SYN_memory)/ts1n28hpcpsvtb64x128m4sw_180a/NLDM/ts1n28hpcpsvtb64x128m4sw_tt0p9v25c.db
+-    lappend target_library $::env(SYN_memory)/ts1n28hpcpsvtb64x44m4sw_180a/NLDM/ts1n28hpcpsvtb64x44m4sw_tt0p9v25c.db
+-    lappend target_library $::env(SYN_memory)/tsdn28hpcpa1024x68m4mw_130a/NLDM/tsdn28hpcpa1024x68m4mw_tt0p9v25c.db
+-    lappend target_library $::env(SYN_memory)/tsdn28hpcpa64x32m4mw_130a/NLDM/tsdn28hpcpa64x32m4mw_tt0p9v25c.db
++    lappend target_library $SYN_memory/ts1n28hpcpsvtb64x128m4sw_180a/NLDM/ts1n28hpcpsvtb64x128m4sw_tt0p9v25c.db
++    lappend target_library $SYN_memory/ts1n28hpcpsvtb64x44m4sw_180a/NLDM/ts1n28hpcpsvtb64x44m4sw_tt0p9v25c.db
++    lappend target_library $SYN_memory/tsdn28hpcpa1024x68m4mw_130a/NLDM/tsdn28hpcpa1024x68m4mw_tt0p9v25c.db
++    lappend target_library $SYN_memory/tsdn28hpcpa64x32m4mw_130a/NLDM/tsdn28hpcpa64x32m4mw_tt0p9v25c.db
+     lappend mw_reference_library $MW_REFERENCE_LIBRARY/ts1n28hpcpsvtb64x44m4sw
+     lappend mw_reference_library $MW_REFERENCE_LIBRARY/ts1n28hpcpsvtb64x128m4sw
+     lappend mw_reference_library $MW_REFERENCE_LIBRARY/tsdn28hpcpa1024x68m4mw
+diff --git a/synthDC/Makefile b/synthDC/Makefile
+index 96d8fcd..dbf8a02 100644
+--- a/synthDC/Makefile
++++ b/synthDC/Makefile
+@@ -86,7 +86,7 @@ mkdirecs:
+ synth: mkdirecs configs rundc # clean
+ 
+ rundc:
+-ifeq ($(TECH), tsmc28psyn)
++ifneq ($(filter $(TECH),tsmc28psyn saed32psyn),)
+ 	dc_shell-xg-t -64bit -topographical_mode -f scripts/$(NAME).tcl | tee $(OUTPUTDIR)/$(NAME).out
+ else
+ 	dc_shell-xg-t -64bit -f scripts/$(NAME).tcl | tee $(OUTPUTDIR)/$(NAME).out
+@@ -102,4 +102,4 @@ clean:
+ 	rm -f filenames*.log
+ 	rm -f power.saif
+ 	rm -f Synopsys_stack_trace_*.txt
+-	rm -f crte_*.txt
++	rm -f crte_*.txt
+\ No newline at end of file
+diff --git a/synthDC/scripts/synth.tcl b/synthDC/scripts/synth.tcl
+index 455ba48..fb2ed12 100644
+--- a/synthDC/scripts/synth.tcl
++++ b/synthDC/scripts/synth.tcl
+@@ -26,7 +26,6 @@ set cfg $::env(CONFIGDIR)
+ set hdl_src "../src"
+ set saifpower $::env(SAIFPOWER)
+ set maxopt $::env(MAXOPT)
+-set autoungroup $::env(AUTOUNGROUP)
+ set drive $::env(DRIVE)
+ set width $::env(WIDTH)
+ 
+@@ -80,6 +79,7 @@ if { [shell_is_in_topographical_mode] } {
+     # TLU+
+     set_tlu_plus_files -max_tluplus $MAX_TLU_FILE -min_tluplus $MIN_TLU_FILE \
+     -tech2itf_map $PRS_MAP_FILE
++    check_tlu_plus_files
+ 
+ } else {
+     echo "In normal DC mode...processing\n"
+@@ -90,7 +90,12 @@ if { [shell_is_in_topographical_mode] } {
+ #
+ #set alib_library_analysis_path ./$outputDir
+ define_design_lib WORK -path ./$outputDir/WORK
+-analyze -f sverilog -lib WORK $my_verilog_files
++set analyze_defs {}
++if {$::env(TECH) == "saed32" || $::env(TECH) == "saed32psyn"} {
++    lappend analyze_defs -define SAED32_SRAM
++}
++analyze -f sverilog -lib WORK {*}$analyze_defs $my_verilog_files
++
+ # If wrapper=0, we want to run against a specific module and pass
+ # width to DC
+ if { $wrapper == 1 } {
+@@ -176,6 +181,12 @@ if {$tech == "sky130"} {
+     } elseif {$drive == "FLOP"} {
+         set_driving_cell -lib_cell DFQD1BWP30P140 -pin Q $all_in_ex_clk
+     }
++} elseif {$tech == "saed32" || $tech == "saed32psyn"} {
++    if {$drive == "INV"} {
++        set_driving_cell -lib_cell INVX1_RVT -pin Y $all_in_ex_clk
++    } elseif {$drive == "FLOP"} {
++        set_driving_cell -lib_cell DFFX1_RVT -pin Q $all_in_ex_clk
++    }
+ }
+ 
+ # Set input/output delay
+@@ -206,9 +217,15 @@ if {$tech == "sky130"} {
+     } elseif {$drive == "FLOP"} {
+         set_load [expr [load_of tcbn28hpcplusbwp30p140tt0p9v25c/DFQD1BWP30P140/D] * 1] [all_outputs]
+     }
++} elseif {$tech == "saed32" || $tech == "saed32psyn"} {
++    if {$drive == "INV"} {
++        set_load [load_of saed32rvt_tt1p05v25c/INVX4_RVT/A] [all_outputs]
++    } elseif {$drive == "FLOP"} {
++        set_load [load_of saed32rvt_tt1p05v25c/DFFX1_RVT/D] [all_outputs]
++    }
+ }
+ 
+-if {$tech != "tsmc28psyn"} {
++if {$tech != "tsmc28psyn" && $tech != "saed32psyn"} {
+     # Set the wire load model
+     set_wire_load_mode "top"
+ }
+@@ -243,18 +260,7 @@ if { $maxopt == 1 } {
+     compile_ultra -retime
+     optimize_registers
+ } else {
+-    # Boundary optimization removes logic that is dead across module ports (such as pipeline registers whose
+-    # outputs a configuration never reads).  Automatic ungrouping gives a faster design; AUTOUNGROUP=0 keeps
+-    # the hierarchy so that area can be reported per module.  The core below the wrapper is kept either way,
+-    # so the reports on it still work.
+-    if { $wrapper == 1 } {
+-        set_ungroup [get_cells dut] false
+-    }
+-    if { $autoungroup == 1 } {
+-        compile_ultra -no_seq_output_inversion
+-    } else {
+-        compile_ultra -no_seq_output_inversion -no_autoungroup
+-    }
++    compile_ultra -no_seq_output_inversion -no_boundary_optimization
+ }
+ 
+ # Eliminate need for assign statements (yuck!)
+@@ -271,27 +277,47 @@ set write_rep  1        ;# generates estimated area and timing report
+ set write_cst  1        ;# generate report of constraints
+ set write_hier 1        ;# generate hierarchy report
+ 
+-# Report timing on the compiled design, before switching to the core below the wrapper: in topographical
+-# mode the virtual placement and its extracted parasitics belong to the compiled design, so timing
+-# reported on the core would leave out the wire delays.  Paths through core modules are named from here.
+-if { $wrapper == 1 } {
+-    set tp "dut/"
+-} else {
+-    set tp ""
++# Report on DESIGN, not wrapper.  However, design has a suffix for the parameters.
++if { $wrapper == 1  && $maxopt != 1} {
++    set designname [format "%s%s" $my_design "__*"]
++    current_design $designname
++
++    # recreate clock below wrapper level or reporting doesn't work properly
++    set find_clock [ find port [list $my_clock_pin] ]
++    if {  $find_clock != [list] } {
++        echo "Found clock!"
++        set my_clk $my_clock_pin
++        create_clock -period $my_period $my_clk
++        set_clock_uncertainty $my_uncertainty [get_clocks $my_clk]
++    } else {
++        echo "Did not find clock! Design is probably combinational!"
++        set my_clk vclk
++        create_clock -period $my_period -name $my_clk
++    }
+ }
+ 
+ # Report Constraint Violators
+ set filename [format "%s%s" $outputDir "/reports/constraint_all_violators.rpt"]
+ redirect $filename {report_constraint -all_violators}
+ 
+-set filename [format "%s%s" $outputDir  "/reports/constraint.rep"]
+-redirect $filename { report_constraint }
++# Check design
++redirect $outputDir/reports/check_design.rpt { check_design }
++
++# Report Final Netlist (Hierarchical)
++set filename [format "%s%s%s%s" $outputDir "/mapped/" $my_design ".sv"]
++write_file -f verilog -hierarchy -output $filename
++
++set filename [format "%s%s%s%s" $outputDir "/mapped/" $my_design ".sdc"]
++write_sdc $filename
++
++set filename [format "%s%s%s%s" $outputDir  "/mapped/" $my_design ".ddc"]
++write_file -format ddc -hierarchy -o $filename
+ 
+ set filename [format "%s%s%s%s" $outputDir "/mapped/" $my_design ".sdf"]
+ write_sdf $filename
+ 
+-# Write SPEF file in case need more precision power exploration for TSMC28psyn
+-if {$tech == "tsmc28psyn"} {
++# Write SPEF file for physical synthesis flows.
++if {$tech == "tsmc28psyn" || $tech == "saed32psyn"} {
+     set filename [format "%s%s%s%s" $outputDir "/mapped/" $my_toplevel ".spef"]
+     redirect $filename { write_parasitics }
+ }
+@@ -310,180 +336,128 @@ set filename [format "%s%s" $outputDir "/reports/report_clock.rep"]
+ set filename [format "%s%s" $outputDir  "/reports/timing.rep"]
+ redirect $filename { report_timing -capacitance -transition_time -nets -nworst 1 }
+ 
+-# Paths launched and captured on opposite clock edges (into the register files, which are written on the falling
+-# edge, or through latches) have half a period.  Report the worst path for each pair of edges, and compute fmax
+-# from the most restrictive: required period = period - slack for full-cycle paths, period - 2 * slack for half-cycle.
+-set filename [format "%s%s" $outputDir "/reports/fmax.rep"]
+-redirect $filename { echo "Edges      Slack (ns)  Required period (ns)" }
+-set required_period 0
+-foreach {launch capture cycles} {rise rise 1 fall fall 1 rise fall 0.5 fall rise 0.5} {
+-    redirect $outputDir/reports/timing_${launch}_${capture}.rep { report_timing -${launch}_from [get_clocks $my_clk] -${capture}_to [get_clocks $my_clk] -capacitance -transition_time -nets -nworst 1 }
+-    set path [get_timing_paths -${launch}_from [get_clocks $my_clk] -${capture}_to [get_clocks $my_clk] -max_paths 1]
+-    if { [sizeof_collection $path] == 0 } { continue }
+-    set slack [get_attribute $path slack]
+-    if { ![string is double -strict $slack] } { continue }
+-    set req [expr {$my_period - $slack / $cycles}]
+-    if { $req > $required_period } { set required_period $req }
+-    redirect -append $filename { echo [format "%-4s %-4s  %10.6f  %10.6f" $launch $capture $slack $req] }
+-}
+-if { $required_period > 0 } {
+-    redirect -append $filename { echo [format "fmax %.1f MHz" [expr {1000.0 / $required_period}]] }
+-}
+-
+ set filename [format "%s%s" $outputDir  "/reports/mindelay.rep"]
+ redirect $filename { report_timing -capacitance -transition_time -nets -delay_type min -nworst 1 }
+ 
+-set filename [format "%s%s" $outputDir  "/reports/per_module_timing.rep"]
+-redirect -append $filename { echo "\n\n\n//// Critical paths through Stall ////\n\n\n" }
+-redirect -append $filename { report_timing -capacitance -transition_time -nets -through "${tp}Stall*" -nworst 1 }
+-redirect -append $filename { echo "\n\n\n//// Critical paths through ifu ////\n\n\n" }
+-redirect -append $filename { report_timing -capacitance -transition_time -nets -through "${tp}ifu/*" -nworst 1 }
+-redirect -append $filename { echo "\n\n\n//// Critical paths through ieu ////\n\n\n" }
+-redirect -append $filename { report_timing -capacitance -transition_time -nets -through "${tp}ieu/*" -nworst 1 }
+-redirect -append $filename { echo "\n\n\n//// Critical paths through lsu ////\n\n\n" }
+-redirect -append $filename { report_timing -capacitance -transition_time -nets -through "${tp}lsu/*" -nworst 1 }
+-redirect -append $filename { echo "\n\n\n//// Critical paths through ebu (ahblite) ////\n\n\n" }
+-redirect -append $filename { report_timing -capacitance -transition_time -nets -through "${tp}ebu/*" -nworst 1 }
+-redirect -append $filename { echo "\n\n\n//// Critical paths through mdu ////\n\n\n" }
+-redirect -append $filename { report_timing -capacitance -transition_time -nets -through "${tp}mdu.mdu/*" -nworst 1 }
+-redirect -append $filename { echo "\n\n\n//// Critical paths through hzu ////\n\n\n" }
+-redirect -append $filename { report_timing -capacitance -transition_time -nets -through "${tp}hzu/*" -nworst 1 }
+-redirect -append $filename { echo "\n\n\n//// Critical paths through priv ////\n\n\n" }
+-redirect -append $filename { report_timing -capacitance -transition_time -nets -through "${tp}priv/*" -nworst 1 }
+-redirect -append $filename { echo "\n\n\n//// Critical paths through fpu ////\n\n\n" }
+-redirect -append $filename { report_timing -capacitance -transition_time -nets -through "${tp}fpu/*" -nworst 1 }
+-
+-set filename [format "%s%s" $outputDir  "/reports/mdu_timing.rep"]
+-redirect -append $filename { echo "\n\n\n//// Critical paths through entire mdu ////\n\n\n" }
+-redirect -append $filename { report_timing -capacitance -transition_time -nets -through "${tp}mdu.mdu/*" -nworst 1 }
+-redirect -append $filename { echo "\n\n\n//// Critical paths through multiply unit ////\n\n\n" }
+-redirect -append $filename { report_timing -capacitance -transition_time -nets -through "${tp}mdu.mdu/genblk1.mul/*" -nworst 1 }
+-redirect -append $filename { echo "\n\n\n//// Critical paths through redundant multiplier ////\n\n\n" }
+-redirect -append $filename { report_timing -capacitance -transition_time -nets -through "${tp}mdu.mdu/genblk1.mul/bigmul/*" -nworst 1 }
+-redirect -append $filename { echo "\n\n\n//// Critical path through ProdM (mul output) ////\n\n\n" }
+-redirect -append $filename { report_timing -capacitance -transition_time -nets -through "${tp}mdu.mdu/genblk1.ProdM" -nworst 1 }
+-redirect -append $filename { echo "\n\n\n//// Critical path through PP0E (mul partial product) ////\n\n\n" }
+-redirect -append $filename { report_timing -capacitance -transition_time -nets -through "${tp}mdu.mdu/genblk1.mul/PP0E" -nworst 1 }
+-redirect -append $filename { echo "\n\n\n//// Critical paths through divide unit ////\n\n\n" }
+-redirect -append $filename { report_timing -capacitance -transition_time -nets -through "${tp}mdu.mdu/genblk1.div/*" -nworst 1 }
+-redirect -append $filename { echo "\n\n\n//// Critical path through QuotM (div output) ////\n\n\n" }
+-redirect -append $filename { report_timing -capacitance -transition_time -nets -through "${tp}mdu.mdu/genblk1.QuotM" -nworst 1 }
+-redirect -append $filename { echo "\n\n\n//// Critical path through RemM (div output) ////\n\n\n" }
+-redirect -append $filename { report_timing -capacitance -transition_time -nets -through "${tp}mdu.mdu/genblk1.RemM" -nworst 1 }
+-redirect -append $filename { echo "\n\n\n//// Critical path through div/WNextE ////\n\n\n" }
+-redirect -append $filename { report_timing -capacitance -transition_time -nets -through "${tp}mdu.mdu/genblk1.div/WNextE" -nworst 1 }
+-redirect -append $filename { echo "\n\n\n//// Critical path through div/XQNextE ////\n\n\n" }
+-redirect -append $filename { report_timing -capacitance -transition_time -nets -through "${tp}mdu.mdu/genblk1.div/XQNextE" -nworst 1 }
+-redirect -append $filename { echo "\n\n\n//// Critical path through div/DAbsBE ////\n\n\n" }
+-redirect -append $filename { report_timing -capacitance -transition_time -nets -through "${tp}mdu.mdu/genblk1.div/DAbsBE" -nworst 1 }
++# set filename [format "%s%s" $outputDir  "/reports/per_module_timing.rep"]
++# redirect -append $filename { echo "\n\n\n//// Critical paths through Stall ////\n\n\n" }
++# redirect -append $filename { report_timing -capacitance -transition_time -nets -through {Stall*} -nworst 1 }
++# redirect -append $filename { echo "\n\n\n//// Critical paths through ifu ////\n\n\n" }
++# redirect -append $filename { report_timing -capacitance -transition_time -nets -through {ifu/*} -nworst 1 }
++# redirect -append $filename { echo "\n\n\n//// Critical paths through ieu ////\n\n\n" }
++# redirect -append $filename { report_timing -capacitance -transition_time -nets -through {ieu/*} -nworst 1 }
++# redirect -append $filename { echo "\n\n\n//// Critical paths through lsu ////\n\n\n" }
++# redirect -append $filename { report_timing -capacitance -transition_time -nets -through {lsu/*} -nworst 1 }
++# redirect -append $filename { echo "\n\n\n//// Critical paths through ebu (ahblite) ////\n\n\n" }
++# redirect -append $filename { report_timing -capacitance -transition_time -nets -through {ebu/*} -nworst 1 }
++# redirect -append $filename { echo "\n\n\n//// Critical paths through mdu ////\n\n\n" }
++# redirect -append $filename { report_timing -capacitance -transition_time -nets -through {mdu.mdu/*} -nworst 1 }
++# redirect -append $filename { echo "\n\n\n//// Critical paths through hzu ////\n\n\n" }
++# redirect -append $filename { report_timing -capacitance -transition_time -nets -through {hzu/*} -nworst 1 }
++# redirect -append $filename { echo "\n\n\n//// Critical paths through priv ////\n\n\n" }
++# redirect -append $filename { report_timing -capacitance -transition_time -nets -through {priv/*} -nworst 1 }
++# redirect -append $filename { echo "\n\n\n//// Critical paths through fpu ////\n\n\n" }
++# redirect -append $filename { report_timing -capacitance -transition_time -nets -through {fpu/*} -nworst 1 }
++
++# set filename [format "%s%s" $outputDir  "/reports/mdu_timing.rep"]
++# redirect -append $filename { echo "\n\n\n//// Critical paths through entire mdu ////\n\n\n" }
++# redirect -append $filename { report_timing -capacitance -transition_time -nets -through {mdu.mdu/*} -nworst 1 }
++# redirect -append $filename { echo "\n\n\n//// Critical paths through multiply unit ////\n\n\n" }
++# redirect -append $filename { report_timing -capacitance -transition_time -nets -through {mdu.mdu/genblk1.mul/*} -nworst 1 }
++# redirect -append $filename { echo "\n\n\n//// Critical paths through redundant multiplier ////\n\n\n" }
++# redirect -append $filename { report_timing -capacitance -transition_time -nets -through {mdu.mdu/genblk1.mul/bigmul/*} -nworst 1 }
++# redirect -append $filename { echo "\n\n\n//// Critical path through ProdM (mul output) ////\n\n\n" }
++# redirect -append $filename { report_timing -capacitance -transition_time -nets -through {mdu.mdu/genblk1.ProdM} -nworst 1 }
++# redirect -append $filename { echo "\n\n\n//// Critical path through PP0E (mul partial product) ////\n\n\n" }
++# redirect -append $filename { report_timing -capacitance -transition_time -nets -through {mdu.mdu/genblk1.mul/PP0E} -nworst 1 }
++# redirect -append $filename { echo "\n\n\n//// Critical paths through divide unit ////\n\n\n" }
++# redirect -append $filename { report_timing -capacitance -transition_time -nets -through {mdu.mdu/genblk1.div/*} -nworst 1 }
++# redirect -append $filename { echo "\n\n\n//// Critical path through QuotM (div output) ////\n\n\n" }
++# redirect -append $filename { report_timing -capacitance -transition_time -nets -through {mdu.mdu/genblk1.QuotM} -nworst 1 }
++# redirect -append $filename { echo "\n\n\n//// Critical path through RemM (div output) ////\n\n\n" }
++# redirect -append $filename { report_timing -capacitance -transition_time -nets -through {mdu.mdu/genblk1.RemM} -nworst 1 }
++# redirect -append $filename { echo "\n\n\n//// Critical path through div/WNextE ////\n\n\n" }
++# redirect -append $filename { report_timing -capacitance -transition_time -nets -through {mdu.mdu/genblk1.div/WNextE} -nworst 1 }
++# redirect -append $filename { echo "\n\n\n//// Critical path through div/XQNextE ////\n\n\n" }
++# redirect -append $filename { report_timing -capacitance -transition_time -nets -through {mdu.mdu/genblk1.div/XQNextE} -nworst 1 }
++# redirect -append $filename { echo "\n\n\n//// Critical path through div/DAbsBE ////\n\n\n" }
++# redirect -append $filename { report_timing -capacitance -transition_time -nets -through {mdu.mdu/genblk1.div/DAbsBE} -nworst 1 }
+ 
+ # set filename [format "%s%s%s%s" $outputDir  "/reports/fpu_timing.rep"]
+ # redirect $filename { echo "\n\n\n//// Critical paths through fma ////\n\n\n" }
+-# redirect -append $filename { report_timing -capacitance -transition_time -nets -through "${tp}fpu/fpu.fma/*" -nworst 1 }
++# redirect -append $filename { report_timing -capacitance -transition_time -nets -through {fpu/fpu.fma/*} -nworst 1 }
+ # redirect -append $filename { echo "\n\n\n//// Critical paths through fpdiv ////\n\n\n" }
+-# redirect -append $filename { report_timing -capacitance -transition_time -nets -through "${tp}fpu/fpu.fdivsqrt/*" -nworst 1 }
++# redirect -append $filename { report_timing -capacitance -transition_time -nets -through {fpu/fpu.fdivsqrt/*} -nworst 1 }
+ # redirect -append $filename { echo "\n\n\n//// Critical paths through faddcvt ////\n\n\n" }
+-# redirect -append $filename { report_timing -capacitance -transition_time -nets -through "${tp}fpu/fpu.faddcvt/*" -nworst 1 }
++# redirect -append $filename { report_timing -capacitance -transition_time -nets -through {fpu/fpu.faddcvt/*} -nworst 1 }
+ 
+ # set filename [format "%s%s%s%s" $outputDir  "/reports/ifu_timing.rep"]
+ # redirect -append $filename { echo "\n\n\n//// Critical path through PCF ////\n\n\n" }
+-# redirect -append $filename { report_timing -capacitance -transition_time -nets -through "${tp}ifu/PCF" -nworst 1 }
++# redirect -append $filename { report_timing -capacitance -transition_time -nets -through {ifu/PCF} -nworst 1 }
+ # redirect -append $filename { echo "\n\n\n//// Critical path through PCNextF ////\n\n\n" }
+-# redirect -append $filename { report_timing -capacitance -transition_time -nets -through "${tp}ifu/PCNextF" -nworst 1 }
++# redirect -append $filename { report_timing -capacitance -transition_time -nets -through {ifu/PCNextF} -nworst 1 }
+ # redirect -append $filename { echo "\n\n\n//// Critical path through FinalInstrRawF ////\n\n\n" }
+-# redirect -append $filename { report_timing -capacitance -transition_time -nets -through "${tp}ifu/FinalInstrRawF" -nworst 1 }
++# redirect -append $filename { report_timing -capacitance -transition_time -nets -through {ifu/FinalInstrRawF} -nworst 1 }
+ # redirect -append $filename { echo "\n\n\n//// Critical path through InstrD ////\n\n\n" }
+-# redirect -append $filename { report_timing -capacitance -transition_time -nets -through "${tp}ifu/decomp/InstrD" -nworst 1 }
++# redirect -append $filename { report_timing -capacitance -transition_time -nets -through {ifu/decomp/InstrD} -nworst 1 }
+ 
+ # set filename [format "%s%s%s%s" $outputDir  "/reports/stall_flush_timing.rep"]
+ # redirect -append $filename { echo "\n\n\n//// Critical path through StallD ////\n\n\n" }
+-# redirect -append $filename { report_timing -capacitance -transition_time -nets -through "${tp}ieu/StallD" -nworst 1 }
++# redirect -append $filename { report_timing -capacitance -transition_time -nets -through {ieu/StallD} -nworst 1 }
+ # redirect -append $filename { echo "\n\n\n//// Critical path through StallE ////\n\n\n" }
+-# redirect -append $filename { report_timing -capacitance -transition_time -nets -through "${tp}ieu/StallE" -nworst 1 }
++# redirect -append $filename { report_timing -capacitance -transition_time -nets -through {ieu/StallE} -nworst 1 }
+ # redirect -append $filename { echo "\n\n\n//// Critical path through StallM ////\n\n\n" }
+-# redirect -append $filename { report_timing -capacitance -transition_time -nets -through "${tp}ieu/StallM" -nworst 1 }
++# redirect -append $filename { report_timing -capacitance -transition_time -nets -through {ieu/StallM} -nworst 1 }
+ # redirect -append $filename { echo "\n\n\n//// Critical path through StallW ////\n\n\n" }
+-# redirect -append $filename { report_timing -capacitance -transition_time -nets -through "${tp}ieu/StallW" -nworst 1 }
++# redirect -append $filename { report_timing -capacitance -transition_time -nets -through {ieu/StallW} -nworst 1 }
+ # redirect -append $filename { echo "\n\n\n//// Critical path through FlushD ////\n\n\n" }
+-# redirect -append $filename { report_timing -capacitance -transition_time -nets -through "${tp}ieu/FlushD" -nworst 1 }
++# redirect -append $filename { report_timing -capacitance -transition_time -nets -through {ieu/FlushD} -nworst 1 }
+ # redirect -append $filename { echo "\n\n\n//// Critical path through FlushE ////\n\n\n" }
+-# redirect -append $filename { report_timing -capacitance -transition_time -nets -through "${tp}ieu/FlushE" -nworst 1 }
++# redirect -append $filename { report_timing -capacitance -transition_time -nets -through {ieu/FlushE} -nworst 1 }
+ # redirect -append $filename { echo "\n\n\n//// Critical path through FlushM ////\n\n\n" }
+-# redirect -append $filename { report_timing -capacitance -transition_time -nets -through "${tp}ieu/FlushM" -nworst 1 }
++# redirect -append $filename { report_timing -capacitance -transition_time -nets -through {ieu/FlushM} -nworst 1 }
+ # redirect -append $filename { echo "\n\n\n//// Critical path through FlushW ////\n\n\n" }
+-# redirect -append $filename { report_timing -capacitance -transition_time -nets -through "${tp}ieu/FlushW" -nworst 1 }
++# redirect -append $filename { report_timing -capacitance -transition_time -nets -through {ieu/FlushW} -nworst 1 }
+ 
+ # set filename [format "%s%s%s%s" $outputDir  "/reports/ieu_timing.rep"]
+ # redirect -append $filename { echo "\n\n\n//// Critical path through datapath/R1D ////\n\n\n" }
+-# redirect -append $filename { report_timing -capacitance -transition_time -nets -through "${tp}ieu/dp/R1D" -nworst 1 }
++# redirect -append $filename { report_timing -capacitance -transition_time -nets -through {ieu/dp/R1D} -nworst 1 }
+ # redirect -append $filename { echo "\n\n\n//// Critical path through datapath/R2D ////\n\n\n" }
+-# redirect -append $filename { report_timing -capacitance -transition_time -nets -through "${tp}ieu/dp/R2D" -nworst 1 }
++# redirect -append $filename { report_timing -capacitance -transition_time -nets -through {ieu/dp/R2D} -nworst 1 }
+ # redirect -append $filename { echo "\n\n\n//// Critical path through datapath/SrcAE ////\n\n\n" }
+-# redirect -append $filename { report_timing -capacitance -transition_time -nets -through "${tp}ieu/dp/SrcAE" -nworst 1 }
++# redirect -append $filename { report_timing -capacitance -transition_time -nets -through {ieu/dp/SrcAE} -nworst 1 }
+ # redirect -append $filename { echo "\n\n\n//// Critical path through datapath/ALUResultE ////\n\n\n" }
+-# redirect -append $filename { report_timing -capacitance -transition_time -nets -through "${tp}ieu/dp/ALUResultE" -nworst 1 }
++# redirect -append $filename { report_timing -capacitance -transition_time -nets -through {ieu/dp/ALUResultE} -nworst 1 }
+ # redirect -append $filename { echo "\n\n\n//// Critical path through datapath/WriteDataW ////\n\n\n" }
+-# redirect -append $filename { report_timing -capacitance -transition_time -nets -through "${tp}ieu/dp/WriteDataW" -nworst 1 }
++# redirect -append $filename { report_timing -capacitance -transition_time -nets -through {ieu/dp/WriteDataW} -nworst 1 }
+ # redirect -append $filename { echo "\n\n\n//// Critical path through datapath/ReadDataM ////\n\n\n" }
+-# redirect -append $filename { report_timing -capacitance -transition_time -nets -through "${tp}ieu/dp/ReadDataM" -nworst 1 }
++# redirect -append $filename { report_timing -capacitance -transition_time -nets -through {ieu/dp/ReadDataM} -nworst 1 }
+ 
+ # set filename [format "%s%s%s%s" $outputDir  "/reports/fpu_timing.rep"]
+ # redirect -append $filename { echo "\n\n\n//// Critical paths through fma ////\n\n\n" }
+-# redirect -append $filename { report_timing -capacitance -transition_time -nets -through "${tp}fma/*" -nworst 1 }
++# redirect -append $filename { report_timing -capacitance -transition_time -nets -through {fma/*} -nworst 1 }
+ # redirect -append $filename { echo "\n\n\n//// Critical paths through fma1 ////\n\n\n" }
+-# redirect -append $filename { report_timing -capacitance -transition_time -nets -through "${tp}fma/fma1/*" -nworst 1 }
++# redirect -append $filename { report_timing -capacitance -transition_time -nets -through {fma/fma1/*} -nworst 1 }
+ # redirect -append $filename { echo "\n\n\n//// Critical paths through fma2 ////\n\n\n" }
+-# redirect -append $filename { report_timing -capacitance -transition_time -nets -through "${tp}postprocess/*" -nworst 1 }
++# redirect -append $filename { report_timing -capacitance -transition_time -nets -through {postprocess/*} -nworst 1 }
+ # redirect -append $filename { echo "\n\n\n//// Critical paths through fpdiv ////\n\n\n" }
+-# redirect -append $filename { report_timing -capacitance -transition_time -nets -through "${tp}divsqrt/*" -nworst 1 }
++# redirect -append $filename { report_timing -capacitance -transition_time -nets -through {divsqrt/*} -nworst 1 }
+ # redirect -append $filename { echo "\n\n\n//// Critical paths through fcvt ////\n\n\n" }
+-# redirect -append $filename { report_timing -capacitance -transition_time -nets -through "${tp}fcvt/*" -nworst 1 }
++# redirect -append $filename { report_timing -capacitance -transition_time -nets -through {fcvt/*} -nworst 1 }
+ 
+ # set filename [format "%s%s%s%s" $outputDir  "/reports/mmu_timing.rep"]
+ # redirect -append $filename { echo "\n\n\n//// Critical paths through immu/physicaladdress ////\n\n\n" }
+-# redirect -append $filename { report_timing -capacitance -transition_time -nets -through "${tp}ifu/immu/PhysicalAddress" -nworst 1 }
++# redirect -append $filename { report_timing -capacitance -transition_time -nets -through {ifu/immu/PhysicalAddress} -nworst 1 }
+ # redirect -append $filename { echo "\n\n\n//// Critical paths through dmmu/physicaladdress ////\n\n\n" }
+-# redirect -append $filename { report_timing -capacitance -transition_time -nets -through "${tp}lsu/dmmu/PhysicalAddress" -nworst 1 }
++# redirect -append $filename { report_timing -capacitance -transition_time -nets -through {lsu/dmmu/PhysicalAddress} -nworst 1 }
+ 
+ # set filename [format "%s%s%s%s" $outputDir  "/reports/priv_timing.rep"]
+ # redirect -append $filename { echo "\n\n\n//// Critical paths through priv/TrapM ////\n\n\n" }
+-# redirect -append $filename { report_timing -capacitance -transition_time -nets -through "${tp}priv/TrapM" -nworst 1 }
++# redirect -append $filename { report_timing -capacitance -transition_time -nets -through {priv/TrapM} -nworst 1 }
+ # redirect -append $filename { echo "\n\n\n//// Critical paths through priv/CSRReadValM ////\n\n\n" }
+-# redirect -append $filename { report_timing -capacitance -transition_time -nets -through "${tp}priv/csr/CSRReadValM" -nworst 1 }
++# redirect -append $filename { report_timing -capacitance -transition_time -nets -through {priv/csr/CSRReadValM} -nworst 1 }
+ # redirect -append $filename { echo "\n\n\n//// Critical paths through priv/CSRReadValW ////\n\n\n" }
+-# redirect -append $filename { report_timing -capacitance -transition_time -nets -through "${tp}priv/CSRReadValW" -nworst 1 }
+-
+-# Report on DESIGN, not wrapper.  However, design has a suffix for the parameters.
+-if { $wrapper == 1 } {
+-    set designname [format "%s%s" $my_design "__*"]
+-    current_design $designname
+-
+-    # recreate clock below wrapper level or reporting doesn't work properly
+-    set find_clock [ find port [list $my_clock_pin] ]
+-    if {  $find_clock != [list] } {
+-        echo "Found clock!"
+-        set my_clk $my_clock_pin
+-        create_clock -period $my_period $my_clk
+-        set_clock_uncertainty $my_uncertainty [get_clocks $my_clk]
+-    } else {
+-        echo "Did not find clock! Design is probably combinational!"
+-        set my_clk vclk
+-        create_clock -period $my_period -name $my_clk
+-    }
+-}
+-
+-# Check design
+-redirect $outputDir/reports/check_design.rpt { check_design }
+-
+-# Report Final Netlist (Hierarchical)
+-set filename [format "%s%s%s%s" $outputDir "/mapped/" $my_design ".sv"]
+-write_file -f verilog -hierarchy -output $filename
+-
+-set filename [format "%s%s%s%s" $outputDir "/mapped/" $my_design ".sdc"]
+-write_sdc $filename
+-
+-set filename [format "%s%s%s%s" $outputDir  "/mapped/" $my_design ".ddc"]
+-write_file -format ddc -hierarchy -o $filename
++# redirect -append $filename { report_timing -capacitance -transition_time -nets -through {priv/CSRReadValW} -nworst 1 }
+ 
+ set filename [format "%s%s" $outputDir  "/reports/area.rep"]
+ redirect $filename { report_area -hierarchy -nosplit -physical -designware}
+@@ -494,6 +468,9 @@ set filename [format "%s%s" $outputDir  "/reports/cell.rep"]
+ set filename [format "%s%s" $outputDir  "/reports/power.rep"]
+ redirect $filename { report_power -hierarchy -levels 1 }
+ 
++set filename [format "%s%s" $outputDir  "/reports/constraint.rep"]
++redirect $filename { report_constraint }
++
+ set filename [format "%s%s" $outputDir  "/reports/hier.rep"]
+ # redirect $filename { report_hierarchy }
+ 
+@@ -502,4 +479,4 @@ set t2 [clock seconds]
+ set t [expr $t2 - $t1]
+ echo [expr $t/60]
+ 
+-quit
++quit
+\ No newline at end of file
+diff --git a/synthDC/scripts/wrapperGen.py b/synthDC/scripts/wrapperGen.py
+index 5ca74d1..9c034eb 100755
+--- a/synthDC/scripts/wrapperGen.py
++++ b/synthDC/scripts/wrapperGen.py
+@@ -1,4 +1,4 @@
+-#!/usr/bin/env -S uv run --script
++#!/usr/bin/env uvrun
+ """
+ wrapperGen.py
+ 
+@@ -21,7 +21,7 @@ args=parser.parse_args()
+ 
+ fin_path = glob.glob(f"{os.getenv('WALLY')}/src/**/{args.DESIGN}.sv",recursive=True)[0]
+ 
+-with open(fin_path) as fin:
++with open(fin_path, encoding="utf-8") as fin:
+     lines = fin.readlines()
+ 
+     # keeps track of what line number the module header begins
+@@ -62,5 +62,5 @@ with open(fin_path) as fin:
+     # path to wrapper
+     wrapperPath = f"{args.HDLPATH}/{moduleName}wrapper.sv"
+ 
+-    with open(wrapperPath, "w") as fout:
+-        fout.write(buf)
++    with open(wrapperPath, "w", encoding="utf-8") as fout:
++        fout.write(buf)
+\ No newline at end of file

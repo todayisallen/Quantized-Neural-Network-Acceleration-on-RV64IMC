@@ -17,6 +17,14 @@
  *
  * 離開碼：0 = 全部通過，n = 失敗 n 項（上限 100）。
  *
+ * 在 CV-Wally 的 RTL 上跑（加 -DPLAT_WALLY）：
+ *   riscv64-unknown-elf-gcc -march=rv64imc_zicsr -mabi=lp64 -mcmodel=medany \
+ *     -O2 -nostdlib -nostartfiles -ffreestanding -DPLAT_WALLY \
+ *     -T ../../tests/env/link.ld t_xqmac8.c -o t_xqmac8.elf
+ *   wsim rv64gc $PWD/t_xqmac8.elf --sim vcs
+ * Wally 的 testbench 印字時不會把 tohost 清回 0，所以 PLAT_WALLY 時
+ * putchar 不等待（與 bare/main_bare.cc 相同的處理）。
+ *
  * 失敗的意義：
  *   illegal instruction          -> riscv.mk.in 的指令清單漏了 xqmac8，
  *                                   或 MATCH/MASK 打錯
@@ -38,7 +46,9 @@ static void htif_send(uint64_t dev, uint64_t cmd, uint64_t payload) {
     tohost = (dev << 56) | (cmd << 48) | (payload & 0xffffffffffffULL);
     /* 等 tohost 歸零，不是等 fromhost —— bcd_t::handle_write 不呼叫
        respond()，等 fromhost 會永遠等下去。 */
+#ifndef PLAT_WALLY
     while (tohost != 0) { }
+#endif
 }
 
 static void putc_(char c) { htif_send(1, 1, (uint64_t)(uint8_t)c); }
@@ -300,6 +310,10 @@ static void randomized(int n) {
 /* ------------------------------------------------------------------ main */
 
 void cmain(void) {
+    /* 沒有 crt0，.bss 不會被清零；Wally 的 RAM 初值不保證是 0 */
+    g_pass = 0;
+    g_fail = 0;
+
     puts_("=== t_xqmac8 ===\n");
 
     directed();
