@@ -16,8 +16,9 @@
 
 1. **RTL 實作**：`xqmac8` 與 `xqrq` 實作在 CV-Wally（commit `90a467c`）的乘除法單元，`xqrq` 共用原本的 64×64 乘法器；pipeline 的 hazard 邏輯完全沒有修改。
 2. **驗證**：在 VCS 上通過 `t_xqmac8`（10,025 筆）、`t_xqrq`（10,039 筆）與確認原本乘法沒被弄壞的 `t_mul`（3,675 筆），結果與 Spike 完全一致。
-3. **Kernel cycle 加速（X2 / B1，RTL 模擬）**：1×1 conv **6.59x** / **5.89x**、depthwise **1.48x**、requantize **4.48x**，所有輸出與 TFLM 參考 kernel 位元一致。
-4. **硬體代價（DC + SAED32）**：邏輯面積 **+1.68%**（含 SRAM 為 +0.16%），Fmax 維持 **487.5 MHz**。
+3. **Kernel cycle 加速（X2 / B1，RTL 模擬，與 §6.5 相同的完整形狀）**：1×1 conv **6.69x** / **5.95x**、depthwise **1.49x** / **1.60x**、requantize **4.41x**，所有輸出與 TFLM 參考 kernel 位元一致。
+4. **整個模型 end-to-end（X2 / B1，RTL 模擬）**：42.49 億 → 16.38 億 cycle，加速 **2.59x**（§10.4）。
+5. **硬體代價（DC + SAED32）**：邏輯面積 **+1.68%**（含 SRAM 為 +0.16%），Fmax 維持 **487.5 MHz**。
 
 ---
 
@@ -533,9 +534,11 @@ spike --isa=rv64imc_zicsr -m64 /tmp/t_xqmac8 </dev/null | tail -3
 3. **Spike / Custom ISA 實作**：`tflm/patches/spike-xq.patch`、`tflm/patches/spike/insns/`（指令編碼與語意見 §9）
 4. **CV-Wally RTL 改動**：`wally/cvw-xq.patch`（自訂指令）、`wally/cvw-synth.patch`（合成設定），實作說明見 §10.2
 5. **Verification Tests**：Spike 上的 `tflm/bare/t_xqmac8.c`、`tflm/bare/t_xqrq.cc`；Wally 上的 `tflm/wally/t_xqtest.c`、`tflm/wally/t_xqrq.c`、`tflm/wally/t_mul.c` 與加 `-DPLAT_WALLY` 的 `t_xqmac8.c`
-6. **Benchmark Scripts**：`tflm/scripts/*.sh`、`make -C bare bench_run`（Spike）、`make -C bare bench_wally_run`（Wally）
-7. **Performance Measurements**：`tflm/results/`；RTL cycle 與合成結果見 §10.4、§10.5
-8. **README 與預期效能數據**：`README.md`
+6. **Benchmark Scripts**：`tflm/scripts/*.sh`、`make -C bare bench_run`（Spike）、`make -C bare bench_wally_run`（Wally kernel）、`tools/e2e/`（Wally 整個模型）
+7. **Performance Measurements**：`tflm/results/`、`results/`；RTL cycle 與合成結果見 §10.4、§10.5
+8. **Design-space Analysis**：`DESIGN.md` 與報告
+9. **期末報告**：`Final Project.pdf`
+10. **README 與預期效能數據**：`README.md`
 
 ### 目錄結構
 
@@ -543,6 +546,8 @@ spike --isa=rv64imc_zicsr -m64 /tmp/t_xqmac8 </dev/null | tail -3
 model/             模型檔案與 Phase-0 驗證腳本
 tests/env/         Spike 環境自檢（tflm/bare/link.ld 衍生自此）
 wally/             CV-Wally 的改動（cvw-xq.patch、cvw-synth.patch）
+tools/e2e/         把整個模型切段、平行跑 RTL 模擬並加總 cycle 的工具
+results/           期末的 RTL 與合成結果（rtl_results.md、e2e/）
 tflm/
 ├── app/           與平台無關的核心演算法 (conv_xq.cc, dwconv_xq.cc, xqrq.h)
 ├── bare/          RV64 Bare-metal 平台層與測試 Makefile（含 Wally 版 bench）
@@ -877,35 +882,29 @@ done
 
 #### 怎麼量
 
-`bare/Makefile` 的 `bench_wally_run` 會用 `-DPLAT_WALLY -DBENCH_QUICK` 編譯 microbenchmark，然後用 VCS 在 Wally 上執行。跟 Spike 版的 `bench_run` 一樣，每個 case 都在同一支程式裡跑 TFLM 參考 kernel 與我們的 kernel，逐 byte 比對輸出，並用 `rdinstret` 與 `rdcycle` 同時量指令數與 cycle。
+`bare/Makefile` 的 `bench_wally_run` 會用 `-DPLAT_WALLY` 編譯 microbenchmark，然後用 VCS 在 Wally 上執行。跟 Spike 版的 `bench_run` 一樣，每個 case 都在同一支程式裡跑 TFLM 參考 kernel 與我們的 kernel，逐 byte 比對輸出，並用 `rdinstret` 與 `rdcycle` 同時量指令數與 cycle。形狀與 §6.5 的 Spike 版完全相同。
 
 ```bash
 cd <repo>/tflm
 
 # B1：在未修改的 Wally 上跑
-export WALLY=$HOME/ca-project/cvw-base
-nohup make -C bare CONFIG=B1 bench_wally_run > bench_B1_wally.log 2>&1 &
+( export WALLY=$HOME/ca-project/cvw-base
+  nohup make -C bare CONFIG=B1 BENCH_FULL=1 bench_wally_run > bench_B1_full.log 2>&1 & )
 
 # X1、X2：在加了自訂指令的 Wally 上跑
-export WALLY=$HOME/ca-project/cvw
-nohup make -C bare CONFIG=X1 bench_wally_run > bench_X1_wally.log 2>&1 &
-nohup make -C bare CONFIG=X2 bench_wally_run > bench_X2_wally.log 2>&1 &
+( export WALLY=$HOME/ca-project/cvw
+  nohup make -C bare CONFIG=X1 BENCH_FULL=1 bench_wally_run > bench_X1_full.log 2>&1 & )
+( export WALLY=$HOME/ca-project/cvw
+  nohup make -C bare CONFIG=X2 BENCH_FULL=1 bench_wally_run > bench_X2_full.log 2>&1 & )
 ```
 
-每個配置大約跑 9 分鐘（VCS CPU 時間 517 秒）。
+1. **`BENCH_FULL=1` 不能省**：不加的話會用縮小的形狀（2×2×192 這類），那是開發 RTL 時用來快速確認的版本，只要幾分鐘就跑完。
+2. **完整形狀與縮小版編到不同的資料夾**（`build/bench-wally-<CONFIG>-full/`）：兩者只差編譯旗標，`make` 只比對檔案時間，如果共用資料夾，換旗標後不會重新編譯，會默默沿用舊的執行檔。
+3. **`WALLY` 要分開設**：B1 要跑在未修改的 Wally 上，X1、X2 跑在加了自訂指令的 Wally 上。`cvw-base` 也要做 §10.1 的 shebang 修正，並且先 `source wally-env.sh`，否則會找不到 `wsim` 或 `uvrun`。
 
-#### 為什麼用縮小的形狀
+RTL 模擬非常慢，VCS 大約每秒只能跑 5 千到 7 千條指令，每個配置約 1.2 億條指令，**要跑約 5 小時**。三個配置可以同時跑。
 
-RTL 模擬非常慢，VCS 大約每秒只能跑 5 千條指令。用 §6.5 的完整形狀，第一個 case 跑了 20 分鐘都還沒結束；整個 X2 模型（14 億條指令）要跑約 3 天，B1（40 億條）約 9 天。所以 RTL 上只跑縮小形狀的代表性 kernel，channel 數取自模型，空間大小縮小：
-
-| case | 形狀 | 工作量 |
-|:--|:--|:--|
-| 1×1 conv（K 大） | 2×2×192 → 2×2×64 | 49,152 MAC |
-| 1×1 conv（中段） | 4×4×48 → 4×4×48 | 36,864 MAC |
-| depthwise 3×3 | 8×8×48 | 27,648 MAC |
-| requantize | 5,000 個輸出元素 | |
-
-整個模型的指令數仍然以 §6 的 Spike 數字為準。
+> 整個模型一次跑完的話，X2（14 億條指令）用 VCS 要約 3 天、B1（40 億條）約 9 天，所以另外用切段平行的方式跑，見下面的「整個模型 end-to-end」。
 
 #### 結果
 
@@ -913,38 +912,47 @@ B1 在未修改的 Wally 上量，X1、X2 在加了自訂指令的 Wally 上量�
 
 | case | 實作 | 指令數 | cycle | cycle / 工作單位 | CPI |
 |:--|:--|--:|--:|--:|--:|
-| 1×1 2×2×192→64 | TFLM 參考 | 511,707 | 516,908 | 10.516 | 1.010 |
-| | B1 | 410,571 | 415,127 | 8.445 | 1.011 |
-| | X1 | 71,915 | 76,355 | 1.553 | 1.061 |
-| | **X2** | 61,072 | **62,953** | **1.280** | 1.030 |
-| 1×1 4×4×48→48 | TFLM 參考 | 429,090 | 440,664 | 11.953 | 1.026 |
-| | B1 | 346,898 | 355,451 | 9.642 | 1.024 |
-| | X1 | 91,250 | 98,102 | 2.661 | 1.075 |
-| | **X2** | 57,010 | **60,348** | **1.637** | 1.058 |
-| depthwise 8×8×48 3×3 | TFLM 參考 | 708,298 | 746,689 | 27.006 | 1.054 |
-| | B1 | 548,196 | 621,083 | 22.463 | 1.133 |
-| | X1（程式同 B1） | 548,196 | 608,073 | 21.993 | 1.109 |
-| | **X2** | 390,861 | **419,629** | **15.177** | 1.073 |
-| requantize | 軟體 | 267,436 | 313,789 | 62.757 / 輸出 | 1.173 |
-| | **`xqrq`** | 55,014 | **70,062** | **14.012 / 輸出** | 1.273 |
+| 1×1 7×7×192→64（602,112 MAC） | TFLM 參考 | 6,267,559 | 6,336,821 | 10.524 | 1.011 |
+| | B1 | 5,028,838 | 5,077,518 | 8.432 | 1.009 |
+| | X1 | 880,192 | 925,027 | 1.536 | 1.050 |
+| | **X2** | 738,692 | **758,612** | **1.259** | 1.026 |
+| 1×1 14×14×48→48（451,584 MAC） | TFLM 參考 | 5,255,697 | 5,426,859 | 12.017 | 1.032 |
+| | B1 | 4,249,145 | 4,356,146 | 9.646 | 1.025 |
+| | X1 | 1,117,417 | 1,203,229 | 2.664 | 1.076 |
+| | **X2** | 690,900 | **731,635** | **1.620** | 1.058 |
+| depthwise 14×14×240 3×3（423,360 MAC） | TFLM 參考 | 12,235,618 | 12,820,841 | 30.283 | 1.047 |
+| | B1 | 7,147,449 | 8,317,132 | 19.645 | 1.163 |
+| | X1（程式同 B1） | 7,147,449 | 8,289,570 | 19.580 | 1.159 |
+| | **X2** | 4,880,609 | **5,589,099** | **13.201** | 1.145 |
+| depthwise 28×28×96 3×3（677,376 MAC） | TFLM 參考 | 19,813,854 | 20,726,316 | 30.597 | 1.046 |
+| | B1 | 10,294,521 | 12,078,679 | 17.831 | 1.173 |
+| | X1（程式同 B1） | 10,294,521 | 12,034,891 | 17.766 | 1.169 |
+| | **X2** | 6,561,227 | **7,551,044** | **11.147** | 1.150 |
+| requantize（1,000,000 個輸出） | 軟體 | 53,312,515 | 61,781,493 | 61.781 / 輸出 | 1.158 |
+| | **`xqrq`** | 11,000,014 | **14,000,059** | **14.000 / 輸出** | 1.272 |
 
-（TFLM 參考列取自 B1 那次；requantize 的軟體列取自 X2 那次。）
+（TFLM 參考列取自 B1 那次；requantize 的兩列取自 X2 那次，同一支程式裡同時量到。）
 
 加速比：
 
-| case | X1 / B1 指令 | X1 / B1 cycle | X2 / X1 指令 | X2 / X1 cycle | **X2 / B1 cycle** |
-|:--|--:|--:|--:|--:|--:|
-| 1×1 K=192 | 5.71x | 5.44x | 1.18x | 1.21x | **6.59x** |
-| 1×1 K=48 | 3.80x | 3.62x | 1.60x | 1.63x | **5.89x** |
-| depthwise | — | — | 1.40x | 1.45x | **1.48x** |
-| requantize | | | 4.86x | 4.48x | |
+| case | X1 / B1 指令 | X1 / B1 cycle | X2 / X1 指令 | X2 / X1 cycle | X2 / B1 指令 | **X2 / B1 cycle** |
+|:--|--:|--:|--:|--:|--:|--:|
+| 1×1 K=192 | 5.71x | 5.49x | 1.19x | 1.22x | 6.81x | **6.69x** |
+| 1×1 K=48 | 3.80x | 3.62x | 1.62x | 1.64x | 6.15x | **5.95x** |
+| depthwise 14×14×240 | 1.00x | 1.00x | 1.46x | 1.48x | 1.46x | **1.49x** |
+| depthwise 28×28×96 | 1.00x | 1.00x | 1.57x | 1.59x | 1.57x | **1.60x** |
+| requantize | | | | | 4.85x | **4.41x** |
+
+相對 TFLM 參考 kernel（X2 那次的參考列），X2 的 cycle 加速為 **8.34x / 7.38x / 2.37x / 2.84x**。
 
 #### 數據分析
 
-1. **ISA 改善與微架構改善不一樣**：X1 的指令加速比 cycle 加速大（K=192：5.71x vs 5.44x），CPI 從 1.011 升到 1.061。原因不是 `xqmac8` 造成 stall，而是指令數變成原本的 1/5，而 cycle 減指令數的「額外 cycle」幾乎沒變（B1 4,556、X1 4,440），分母變小、佔比就變大了。
-2. **X2 反過來，cycle 加速比指令加速大**（K=48：1.63x vs 1.60x；depthwise：1.45x vs 1.40x）。被 `xqrq` 取代的軟體再量化本身 CPI 就高（約 1.17，裡面有 `mulh` 結果馬上被用到的 stall 和大量分支），換成一條指令後省下的 cycle 比省下的指令還多。額外 cycle 也跟著大幅下降：K=192 從 4,440 降到 1,881，depthwise 從 59,877 降到 28,768。
-3. **requantize 的 CPI 1.27**：每個輸出多出約 3 個 cycle，其中 2 個 cycle 來自反組譯看到的兩個 stall（`ld` 緊接 `xqrq` 的 load-use stall、`xqrq` 緊接 `addw` 的 MDU stall），剩下約 1 個 cycle 的來源還沒查出來。這個迴圈裡的 `addw` 是 benchmark 用來算 checksum 的，實際 kernel 不會這樣寫。
-4. **佈局效應**：depthwise 在 B1 與 X1 的程式碼完全相同（548,196 條），cycle 卻差了 2%；TFLM 參考的 cycle 在三次量測之間也有約 1% 的浮動。這來自整支程式在記憶體中的位置不同（對齊、cache、分支預測），所以我們只拿同一次量測裡的數字互相比較。
+1. **RTL 與 Spike 的指令數對得起來**：Wally 上量到的每 MAC 指令數與 §6.5 的 Spike 數字幾乎相同。X1 的四個 case（1.461 / 2.474 / 16.882 / 15.197）與 X2 的 depthwise、requantize（11.528 / 9.686 / 11.000）完全一致；只有 X2 的兩個 1×1 略多（1.226 vs 1.221、1.529 vs 1.508），來自 `-DPLAT_WALLY` 讓編譯器產生的程式碼稍有不同。這表示 Spike 上的 ISA 分析與 RTL 上的 cycle 量測，執行的確實是同一份程式。
+2. **ISA 改善與微架構改善不一樣**：X1 的指令加速比 cycle 加速大（K=192：5.71x vs 5.49x），CPI 從 1.009 升到 1.050。原因不是 `xqmac8` 造成 stall，而是指令數變成原本的 1/6，而 cycle 減指令數的「額外 cycle」幾乎沒變（B1 48,680、X1 44,835），分母變小、佔比就變大了。
+3. **X2 反過來，cycle 加速比指令加速大**（K=48：1.64x vs 1.62x；depthwise：1.48x vs 1.46x、1.59x vs 1.57x）。被 `xqrq` 取代的軟體再量化本身 CPI 就高（requantize 軟體版 1.16，裡面有 `mulh` 結果馬上被用到的 stall 和大量分支），換成一條指令後省下的 cycle 比省下的指令還多。額外 cycle 也跟著大幅下降：K=192 從 44,835 降到 19,920，depthwise 14×14×240 從 1,142,121 降到 708,490。
+4. **depthwise 的 CPI 偏高**：我們的 depthwise kernel 在 B1、X1、X2 的 CPI 都在 1.15 到 1.17 之間，但同一次量測、同一份資料上 TFLM 參考 kernel 的 CPI 只有 1.05 到 1.08。兩者讀的是同樣大小的資料，所以這不只是資料放不下 16 KB 的 D-cache，比較可能與我們 kernel 的存取方式有關（8 個 channel 交錯讀取、內部與邊界像素走不同路徑），目前沒有進一步驗證。
+5. **requantize 的 CPI 1.27**：每個輸出多出 3 個 cycle（3,000,045 / 1,000,000），其中 2 個 cycle 來自反組譯看到的兩個 stall（`ld` 緊接 `xqrq` 的 load-use stall、`xqrq` 緊接 `addw` 的 MDU stall），剩下約 1 個 cycle 的來源還沒查出來。這個迴圈裡的 `addw` 是 benchmark 用來算 checksum 的，實際 kernel 不會這樣寫。
+6. **佈局效應**：depthwise 在 B1 與 X1 的程式碼完全相同，cycle 卻有不到 1% 的差異（8,317,132 vs 8,289,570）；TFLM 參考的 cycle 在三次量測之間也有約 1% 到 3% 的浮動。這來自整支程式在記憶體中的位置不同（對齊、cache、分支預測），所以我們只拿同一次量測裡、或程式碼確定有差異的數字互相比較。
 
 #### 反組譯：`xqmac8` 會不會 stall
 
@@ -967,6 +975,55 @@ bne    a4, s6, loop
 `xqrq` 就沒這麼幸運：1×1 conv 每個輸出的 `xqrq` 下一條就是 `sb`；depthwise 展開的 8 條 `xqrq` 裡有 3 條下一條就是 `sb`，另有 3 條的 descriptor 是前一條 `ld` 剛載入的。這些 stall 加起來約佔 kernel cycle 的 1%，不值得為它改 pipeline 或手動重排。
 
 > GNU objdump 不認得自訂指令，會把它們顯示成 `.insn 4, 0x...`。辨認方式：opcode 是 `0x0b`，funct3 = 1 是 `xqmac8`、2 是 `xqrq`。
+
+#### 整個模型 end-to-end
+
+單獨量 kernel 看不出整個模型快多少，所以我們也在 RTL 上量了完整的一次推論。VCS 太慢，沒辦法一次跑完，做法是把它切成很多段平行跑，再把 cycle 加起來：
+
+1. **切段**：`ckpt` 內含一個指令層級的模擬器，先把完整的程式跑一遍，在每個 operator 開頭切一刀，太長的 operator 再從迴圈開頭切開，每段最多 3 千萬條指令。
+2. **執行**：每段從正確的暫存器與記憶體狀態開始，在 VCS 上跑 Wally 的 RTL。cycle 數全部來自 RTL。
+3. **檢查**：每段結束時比對 31 個暫存器、這段寫過的所有記憶體頁、已完成的指令數，全部一致才算數。B1 的 1,134 段與 X2 的 393 段全部通過。
+
+```bash
+# 1. 產生用真實圖片當輸入的執行檔（bare/build/<CONFIG>/nn_bare）
+cd <repo>/tflm && bash scripts/verify_image.sh B1 X2
+
+# 2. 切段
+cd <repo>/tools/e2e
+gcc -std=gnu99 -O2 -o ckpt ckpt.c
+./ckpt split ../../tflm/bare/build/B1/nn_bare B1     # 1,134 段
+./ckpt split ../../tflm/bare/build/X2/nn_bare X2     # 393 段
+
+# 3. 平行執行（-j 是同時跑幾個 VCS；中斷後重下同一行會接著跑）
+nohup bash run_slices.sh X2 ~/ca-project/cvw      -j 16 > X2.log 2>&1 &
+nohup bash run_slices.sh B1 ~/ca-project/cvw-base -j 32 > B1.log 2>&1 &
+
+# 4. 看進度、加總
+bash sum_slices.sh B1 X2
+```
+
+B1 跑在未修改的 Wally 上，X2 跑在加了自訂指令的 Wally 上。範圍是 `Invoke`（不含 `AllocateTensors`）：
+
+| 類別 | B1 cycle | X2 cycle | 占 X2 | cycle 加速 | B1 CPI | X2 CPI |
+|:--|--:|--:|--:|--:|--:|--:|
+| 1×1 conv（32 層） | 3,081,613,639 | 594,424,222 | 36.3% | 5.18x | 1.037 | 1.211 |
+| depthwise（16 層） | 553,183,546 | 422,658,677 | 25.8% | 1.31x | 1.190 | 1.209 |
+| 3×3 stem（1 層） | 573,430,021 | 580,126,419 | 35.4% | 0.99x | 1.101 | 1.113 |
+| 其他（15 個） | 40,425,781 | 41,172,960 | 2.5% | 0.98x | 1.032 | 1.051 |
+| **整個模型** | **4,248,652,987** | **1,638,382,278** | 100% | **2.593x** | **1.063** | **1.170** |
+
+逐層的數字在 `results/e2e/e2e_result.txt`。
+
+1. **整個模型的加速比 kernel 小**：stem 與其他 15 個 operator 沒有加速，光 stem 就占了 X2 的 35.4%。只看有加速的 48 層是 3.57x。
+2. **指令少 2.85x，cycle 只少 2.59x**：CPI 從 1.063 升到 1.170，主要來自 1×1 conv。權重不超過 9.6 KB 的 10 層 CPI 是 1.13 到 1.15，權重超過 16 KB D-cache 的 22 層是 1.24 到 1.26。這指向權重的 cache miss，但我們沒有讀 cache 計數器；小層的 CPI 也比單獨量 kernel 時（1.03 到 1.06）高，原因還沒查出來。
+3. **depthwise 看 kernel 大小**：3×3 的層快 1.39x 到 1.72x，5×5 的層只快 1.10x 到 1.23x。5×5 每個輸出要做 25 次 MAC，再量化佔的比例比較小，`xqrq` 能幫的就少。
+4. **stem 兩邊的指令完全相同，cycle 卻差 1.2%**，所以這個大小的差異不要解讀。
+
+> **這是各段 RTL cycle 的加總，不是一次連續執行。** 每段開始時 cache 與分支預測器是空的，會多算一點。我們用一個小模型（person_detect）在 Verilator 上比較「一次跑完」與「切段加總」：B1 多 0.067%、X2 多 0.053%，加速比 2.2242x 對 2.2245x。
+>
+> 輸入是真實圖片（grace_hopper），與 §6.1 的種子 0 不同，指令數差不到 0.003%。
+>
+> 模擬用的 main memory 沒有額外延遲（`RAM_LATENCY = 0`），換成真實的記憶體，CPI 會更高。
 
 ### 10.5 合成
 
@@ -1049,10 +1106,12 @@ done
 
 | kernel | cycle 加速 | ÷ 邏輯面積比 1.0168 | ÷ 總面積比 1.0016 |
 |:--|--:|--:|--:|
-| 1×1 K=192 | 6.59x | **6.49** | 6.58 |
-| 1×1 K=48 | 5.89x | **5.79** | 5.88 |
-| depthwise | 1.48x | **1.46** | 1.48 |
-| requantize（`xqrq` vs 軟體） | 4.48x | **4.40** | 4.47 |
+| 1×1 K=192 | 6.69x | **6.58** | 6.68 |
+| 1×1 K=48 | 5.95x | **5.86** | 5.94 |
+| depthwise 14×14×240 | 1.49x | **1.46** | 1.49 |
+| depthwise 28×28×96 | 1.60x | **1.57** | 1.60 |
+| requantize（`xqrq` vs 軟體） | 4.41x | **4.34** | 4.41 |
+| 整個模型 | 2.59x | **2.55** | 2.59 |
 
 ### 10.6 記憶體使用的變化
 
@@ -1073,12 +1132,12 @@ done
 
 #### 結論
 
-1. **自訂指令真的帶來 cycle 的加速**：在 CV-Wally 的 RTL 上，X2 相對 B1 的 1×1 conv 快了 6.59x / 5.89x、depthwise 快了 1.48x、再量化快了 4.48x，而且 `xqmac8` 在內層迴圈完全沒有造成 stall。
+1. **自訂指令真的帶來 cycle 的加速**：在 CV-Wally 的 RTL 上，X2 相對 B1 整個模型快了 2.59x；單看 kernel，1×1 conv 快了 6.69x / 5.95x、depthwise 快了 1.49x / 1.60x、再量化快了 4.41x，而且 `xqmac8` 在內層迴圈完全沒有造成 stall。
 2. **硬體代價很小**：邏輯面積增加 1.68%（含 SRAM 只有 0.16%），Fmax 維持在 487.5 MHz。
 3. **把兩條指令放進 MDU 是正確的選擇**：decoder 只要把它們當成乘法指令，stall、forwarding、寫回全部沿用；`xqrq` 共用乘法器、捨入常數併進部分積，省下一顆乘法器和一個 64 bit 加法器。
 
 #### 下一個瓶頸
 
-1. **3×3 stem conv**：§6.3 已經看到它在 X2 佔了 37.2% 的指令，卻只有 2.81% 的 MAC。這是軟體問題，結構上同樣可以改寫成用 `xqmac8`。
-2. **depthwise conv**：RTL 上只快了 1.48x，遠低於 1×1 conv。depthwise 不沿 channel 加總，無法使用 `xqmac8`，目前只有 `xqrq` 幫得上忙。
+1. **3×3 stem conv**：它在 X2 佔了 37.2% 的指令（§6.3）與 35.4% 的 cycle（§10.4），卻只有 2.81% 的 MAC。這是軟體問題，結構上同樣可以改寫成用 `xqmac8`。
+2. **depthwise conv**：佔 X2 的 25.8% cycle，kernel 只快了 1.49x / 1.60x、整個模型裡合計只快 1.31x，遠低於 1×1 conv，而且 CPI（約 1.15）比同一次量測的參考實作（約 1.08）高。depthwise 不沿 channel 加總，無法使用 `xqmac8`，目前只有 `xqrq` 幫得上忙。
 3. **1×1 conv 內層迴圈的位址與迴圈指令**：上面的反組譯裡，9 條指令有 2 條 `addi` 只是在移動指標、1 條 `bne` 是迴圈控制，真正在做運算的只有 2 條 `xqmac8` 和 2 條 `add`。對應規格書的 Post-Increment Load（把 `ld` 與 `addi` 合併）與 Hardware Loops（拿掉 `bne`）。其中 Post-Increment Load 需要一次寫回兩個暫存器（讀到的資料與新的指標），而 Wally 的暫存器檔只有一個寫入埠，跟我們當初把 `xqmac8` 改成不累加、避免第三個讀取埠是同一類的取捨。

@@ -2,7 +2,7 @@
 
 本檔說明期末的 RTL 模擬（CV-Wally + VCS）與邏輯合成（Design Compiler + SAED32）怎麼重跑。Spike 上的整個模型量測（B0/B1/X1/X2 指令數、指令組成、BITEXACT 驗證）見 `README.md`。
 
-量測數字整理在 `tflm/results/rtl_results.md`。
+量測數字整理在 `results/rtl_results.md`。
 
 ---
 
@@ -32,7 +32,7 @@ git apply ~/ca-project/repo/wally/cvw-xq.patch
 git add -A && git commit -m "xq: xqtest, xqmac8, xqrq in MDU"
 ```
 
-`cvw-synth.patch` 是合成設定（baseline 與 xq 都要套），`cvw-xq.patch` 是自訂指令的 RTL（只有 xq 要套）。baseline 與 xq 版本的差別只有 `cvw-xq.patch`。
+兩個 patch 的內容見 `wally/README.md`。baseline 與 xq 版本的差別只有 `cvw-xq.patch`。
 
 ### 1.2 每次開新 shell
 
@@ -135,7 +135,16 @@ BENCH_QUICK 的形狀（channel 數取自模型，空間大小縮小）：
 | depthwise 3×3 | 8×8×48 | 27,648 MAC |
 | requantize | 5,000 個輸出 | |
 
-為什麼不在 RTL 上跑整個模型：VCS 約每秒 5 千條指令，X2 整個模型（14 億條）約需 3 天，B1（40 億條）約 9 天。整個模型的量測在 Spike 上做（見 `README.md`）。
+報告使用的是完整形狀，加 `BENCH_FULL=1`（編到 `build/bench-wally-<CONFIG>-full/`，每個配置約 5 小時）：
+
+```bash
+( export WALLY=$HOME/ca-project/cvw-base
+  nohup make -C bare CONFIG=B1 BENCH_FULL=1 bench_wally_run > bench_B1_full.log 2>&1 & )
+( export WALLY=$HOME/ca-project/cvw
+  nohup make -C bare CONFIG=X1 BENCH_FULL=1 bench_wally_run > bench_X1_full.log 2>&1 & )
+( export WALLY=$HOME/ca-project/cvw
+  nohup make -C bare CONFIG=X2 BENCH_FULL=1 bench_wally_run > bench_X2_full.log 2>&1 & )
+```
 
 反組譯（確認 xqmac8 / xqrq 與使用其結果的指令的排列）：
 
@@ -145,6 +154,48 @@ riscv64-unknown-elf-objdump -d bare/build/bench-wally-X2/bench.elf \
 ```
 
 GNU objdump 不認得自訂指令，會顯示成 `.insn 4, 0x...`；opcode 為 `0x0b`，funct3 = 1 是 xqmac8、2 是 xqrq。
+
+### 3.1 整個模型 end-to-end（切段平行）
+
+VCS 約每秒 5 千到 7 千條指令，X2 整個模型（14 億條）一次跑完約需 3 天，B1（40 億條）約 9 天。`tools/e2e/` 把同一支程式切成許多段平行跑，再加總 cycle。
+
+```bash
+source ~/ca-project/wally-env.sh
+
+# 1. 產生用真實圖片當輸入的執行檔（bare/build/<CONFIG>/nn_bare）
+cd <repo>/tflm && bash scripts/verify_image.sh B1 X2
+
+# 2. 切段
+cd <repo>/tools/e2e
+gcc -std=gnu99 -O2 -o ckpt ckpt.c
+./ckpt split ../../tflm/bare/build/B1/nn_bare B1     # 1,134 段
+./ckpt split ../../tflm/bare/build/X2/nn_bare X2     # 393 段
+
+# 3. 平行執行（-j 是同時跑幾個 VCS；中斷後重下同一行會接著跑）
+nohup bash run_slices.sh X2 ~/ca-project/cvw      -j 16 > X2.log 2>&1 &
+nohup bash run_slices.sh B1 ~/ca-project/cvw-base -j 32 > B1.log 2>&1 &
+
+# 4. 看進度、加總
+bash sum_slices.sh B1 X2
+```
+
+確認事項：
+
+- `ckpt split` 要印出 `BITEXACT`、離開碼 0，最後出現「切成 N 段」。離開碼印出之後還會再跑兩遍，中間沒有輸出。
+- 輸入為 `grace_hopper` 圖片時，Invoke 是 B1 3,996,584,211 條、X2 1,400,397,088 條。
+- `cvw` 要在 `xq` 分支；`cvw-base` 是未修改的版本，也要做 §1.3 的 shebang 修正。
+- `sum_slices.sh` 只在所有段都完成、而且結束狀態檢查都通過（`e=0`）時才印總數。
+- 中途要停：`pkill -u $USER -f run_slices.sh; pkill -u $USER sim_out`。
+- 每一段佔一個 VCS 授權，授權不夠時會排隊等。
+
+| 檔案 | 用途 |
+|---|---|
+| `ckpt.c` | 指令層級模擬器：執行完整程式、切段、產生每段的 ELF |
+| `run_slices.sh` | 用 `wsim --sim vcs` 平行執行，可續跑 |
+| `sum_slices.sh` | 進度、逐層表、總 cycle 與加速比 |
+| `stub.S`、`stub.c` | 每段的啟動與結束檢查程式的原始碼（機器碼已嵌在 `ckpt.c`，執行時不需要） |
+
+結果在 `results/e2e/`。`<CONFIG>.cycles.txt` 每行一段：`i` 段號、`c` cycle、`n` 指令數、`e` 檢查結果（0 為通過）。
 
 ---
 

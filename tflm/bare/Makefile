@@ -538,7 +538,7 @@ bench_run: $(BN_BIN)
 WSIM      ?= wsim
 WALLY_CFG ?= rv64gc
 WBN_DEFS  := -DPLAT_WALLY $(if $(BENCH_FULL),,-DBENCH_QUICK)
-WBN_BUILD := build/bench-wally-$(CONFIG)
+WBN_BUILD := build/bench-wally-$(CONFIG)$(if $(BENCH_FULL),-full)
 WBN_OBJ   := $(patsubst %.cc,$(WBN_BUILD)/%.o,$(BN_SRC))
 WBN_BIN   := $(WBN_BUILD)/bench.elf
 -include $(WBN_OBJ:.o=.d)
